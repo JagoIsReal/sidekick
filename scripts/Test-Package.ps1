@@ -11,8 +11,9 @@ $expectedVersion = [string]$project.Project.PropertyGroup.Version
 $expectedApi = [int]$project.Project.PropertyGroup.DalamudApiLevel
 $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $PackagePath).Path)
 try {
-    # This plugin has no private runtime dependencies. Reject accidentally bundled Dalamud/test assemblies.
-    $allowed = @('Sidekick.dll', 'Sidekick.json', 'Sidekick.deps.json', 'images/icon.png')
+    # LZ4 is the only private runtime dependency. Reject bundled Dalamud/test assemblies.
+    $allowed = @('Sidekick.dll', 'Sidekick.json', 'Sidekick.deps.json', 'images/icon.png',
+        'K4os.Compression.LZ4.dll', 'K4os.Compression.LZ4.LICENSE.txt')
     if ($archive.Entries.Count -lt $allowed.Count) { throw 'Unexpected archive entry count.' }
     $seen = @{}
     foreach ($entry in $archive.Entries) {
@@ -38,6 +39,9 @@ try {
     }
     if ($manifest.AssemblyVersion -ne $expectedVersion -or $manifest.DalamudApiLevel -ne $expectedApi) {
         throw 'Packaged version/API does not match the project.'
+    }
+    if ($manifest.MinimumDalamudVersion -ne [string]$project.Project.PropertyGroup.MinimumDalamudVersion) {
+        throw 'Minimum Dalamud version does not match the project.'
     }
     if ($manifest.LoadSync -ne $true -or $manifest.CanUnloadAsync -ne $false) {
         throw 'Native integrations require synchronous framework-thread loading and unloading.'

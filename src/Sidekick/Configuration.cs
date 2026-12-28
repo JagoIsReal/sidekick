@@ -7,13 +7,15 @@ using Sidekick.Localization;
 using Sidekick.Rules;
 using Sidekick.Appearance;
 using Sidekick.Status;
+using Sidekick.Npcs;
+using Sidekick.Relay;
 
 namespace Sidekick;
 
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 14;
 
     public int Version { get; set; } = CurrentVersion;
     public bool Enabled { get; set; } = true;
@@ -27,6 +29,10 @@ public sealed class Configuration : IPluginConfiguration
     public RuleProfileSettings RuleProfiles { get; set; } = new();
     public GlamourerSettings Glamourer { get; set; } = new();
     public StatusRuleSettings StatusRules { get; set; } = new();
+    public List<NpcPreset> Npcs { get; set; } = [];
+    public string? NpcImportDirectory { get; set; }
+    public List<RelayAddress> Relays { get; set; } = [];
+    public Guid? ActiveRelayId { get; set; }
 
     public void ValidateAndMigrate()
     {
@@ -49,6 +55,9 @@ public sealed class Configuration : IPluginConfiguration
         Glamourer.Validate();
         StatusRules ??= new StatusRuleSettings();
         StatusRules.Validate();
+        Npcs = (Npcs ?? []).Where(n => n is { Valid: true }).DistinctBy(n => n.Id).ToList();
+        Relays = (Relays ?? []).Where(r => r is { Valid: true }).DistinctBy(r => r.Id).Take(32).ToList();
+        if (!Relays.Any(r => r.Id == ActiveRelayId)) ActiveRelayId = null;
 
         // Additive migrations preserve chat preferences and keep mod rules opt-in.
         Version = CurrentVersion;

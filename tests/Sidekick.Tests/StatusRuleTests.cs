@@ -186,7 +186,7 @@ public sealed class StatusRuleTests
         var migrated = JsonConvert.DeserializeObject<Configuration>(
             """{"Version":9,"LanguageCode":"fr","Glamourer":{"Enabled":true}}""")!;
         migrated.ValidateAndMigrate();
-        Assert.Equal(10, migrated.Version);
+        Assert.Equal(Configuration.CurrentVersion, migrated.Version);
         Assert.True(migrated.Glamourer.Enabled);
         Assert.Equal("fr", migrated.LanguageCode);
         Assert.False(migrated.StatusRules.Enabled);

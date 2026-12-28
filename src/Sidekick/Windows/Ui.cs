@@ -35,10 +35,22 @@ internal static class Ui
         ImGui.PopStyleColor();
     }
 
+    private static string? tooltip;
+
     internal static void Tooltip(string text)
     {
-        if (!ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled) && !ImGui.IsItemFocused())
-            return;
+        // A click can retain item focus after the mouse has left the button.
+        // Give the pointer priority and only use focus during keyboard navigation.
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled | ImGuiHoveredFlags.NoNavOverride)
+            || tooltip == null && ImGui.GetIO().NavVisible && ImGui.IsItemFocused() && ImGui.IsItemHovered())
+            tooltip = text;
+    }
+
+    internal static void DrawTooltip()
+    {
+        var text = tooltip;
+        tooltip = null;
+        if (string.IsNullOrEmpty(text)) return;
         ImGui.BeginTooltip();
         ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);
         ImGui.TextUnformatted(text);
@@ -59,7 +71,7 @@ internal static class Ui
         var minimum = ImGui.GetItemRectMin();
         var maximum = ImGui.GetItemRectMax();
         var center = (minimum + maximum) * 0.5f;
-        var color = ImGui.GetColorU32(ImGui.IsItemHovered() || ImGui.IsItemFocused() ? ImGuiCol.Text : ImGuiCol.TextDisabled);
+        var color = ImGui.GetColorU32(ImGui.IsItemHovered() ? ImGuiCol.Text : ImGuiCol.TextDisabled);
         var draw = ImGui.GetWindowDrawList();
         draw.AddCircle(center, size * 0.32f, color, 24, Math.Max(1, Scale));
         draw.AddText(center - ImGui.CalcTextSize("?") * 0.5f, color, "?");
@@ -98,7 +110,7 @@ internal static class Ui
         ImGui.SetNextItemWidth(-1);
     }
 
-    internal static unsafe bool IconButton(string id, FontAwesomeIcon icon, string help, bool primary = false)
+    internal static unsafe bool IconButton(string id, FontAwesomeIcon icon, string help, bool primary = false, bool hoverHelp = true)
     {
         var colors = ImGui.GetStyle().Colors;
         if (primary)
@@ -110,7 +122,7 @@ internal static class Ui
         if (primary)
             ImGui.PopStyleColor(2);
         DrawItemIcon(icon);
-        Tooltip(help);
+        if (hoverHelp || ImGui.GetIO().NavVisible && ImGui.IsItemFocused()) Tooltip(help);
         return clicked;
     }
 

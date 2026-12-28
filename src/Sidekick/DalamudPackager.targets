@@ -10,7 +10,7 @@
                     AssemblyName="$(AssemblyName)"
                     MakeZip="$(SidekickMakeZip)"
                     HandleImages="false"
-                    Include="$(AssemblyName).dll;$(AssemblyName).json;$(AssemblyName).deps.json;fr/$(AssemblyName).resources.dll;images/icon.png"
+                    Include="$(AssemblyName).dll;$(AssemblyName).json;$(AssemblyName).deps.json;fr/$(AssemblyName).resources.dll;images/icon.png;K4os.Compression.LZ4.dll;K4os.Compression.LZ4.LICENSE.txt"
                     Author="$(Author)"
                     Name="$(Name)"
                     MinimumDalamudVersion="$(MinimumDalamudVersion)"

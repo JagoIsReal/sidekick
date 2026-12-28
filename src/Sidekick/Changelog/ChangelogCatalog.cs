@@ -14,6 +14,10 @@ internal static class ChangelogCatalog
     [
         new(currentVersion,
         [
+            new(ChangeKind.Added, [Strings.ChangelogNpcs, Strings.ChangelogRelay]),
+        ]),
+        new(new Version(0, 12, 0, 0),
+        [
             new(ChangeKind.Added, [Strings.ChangelogStatusRules]),
             new(ChangeKind.Changed, [Strings.ChangelogSettingsGear]),
         ]),

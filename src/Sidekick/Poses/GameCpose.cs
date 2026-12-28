@@ -42,7 +42,7 @@ internal sealed class GameCpose : ICposeGame
         }
     }
 
-    private static bool IsChangePose(TextCommand command) =>
+    internal static bool IsChangePose(TextCommand command) =>
         command.Command.ExtractText() == "/cpose" || command.ShortCommand.ExtractText() == "/cpose" ||
         command.Alias.ExtractText() == "/cpose" || command.ShortAlias.ExtractText() == "/cpose";
 

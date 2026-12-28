@@ -4,8 +4,9 @@ using Sidekick.Localization;
 
 namespace Sidekick.Windows;
 
-internal sealed class PreferencesPanel(ConfigurationStore store, Action<string> changeLanguage)
+internal sealed class PreferencesPanel(ConfigurationStore store, Action<string> changeLanguage, Npcs.NpcController npcs)
 {
+    private readonly RelayPanel relays = new(store, npcs);
     internal void Draw()
     {
         Ui.Label("Preferences.Language", Strings.Language);
@@ -13,6 +14,7 @@ internal sealed class PreferencesPanel(ConfigurationStore store, Action<string> 
         if (Ui.Combo("Preferences.Language", ref language, [Strings.LanguageEnglish, Strings.LanguageFrench]))
             changeLanguage(language == 1 ? "fr" : "en");
 
+        relays.Draw();
         Ui.Section("Preferences.Reset", Strings.ResetSettings);
         if (!ImGui.BeginTable("###Preferences.Reset", 2, ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp))
             return;

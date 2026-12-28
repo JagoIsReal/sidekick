@@ -51,13 +51,14 @@ jobs:
         run: |
           $tag = "v$env:RELEASE_VERSION"
           $package = "artifacts/Sidekick-$env:RELEASE_VERSION.zip"
+          $relay = "artifacts/Sidekick-Relay-win-x64.zip"
           # All assets are uploaded to a draft before the new feed becomes public.
-          gh release create $tag $package "$package.sha256" artifacts/repo.json --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Sidekick $env:RELEASE_VERSION" --generate-notes --draft
+          gh release create $tag $package "$package.sha256" $relay "$relay.sha256" artifacts/repo.json --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Sidekick $env:RELEASE_VERSION" --generate-notes --draft
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed. The previous public release is unchanged.' }
           gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw 'Unable to publish the prepared release.' }
           $repository = "https://github.com/$env:GITHUB_REPOSITORY"
-          foreach ($url in @("$repository/releases/download/$tag/Sidekick-$env:RELEASE_VERSION.zip", "$repository/releases/download/$tag/repo.json")) {
+          foreach ($url in @("$repository/releases/download/$tag/Sidekick-$env:RELEASE_VERSION.zip", "$repository/releases/download/$tag/Sidekick-Relay-win-x64.zip", "$repository/releases/download/$tag/repo.json")) {
             $available = $false
             for ($attempt = 0; $attempt -lt 3; $attempt++) {
               try { $null = Invoke-WebRequest -Uri $url -Method Head; $available = $true; break }

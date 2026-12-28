@@ -903,4 +903,200 @@ Instance {2} · Secteur {3} · Parcelle {4} · Pièce {5}</value>
   <data name="ChangelogSettingsGear" xml:space="preserve">
     <value>Les paramètres sont accessibles via un onglet plus large avec un rouage à droite de la barre.</value>
   </data>
+  <data name="NpcTab" xml:space="preserve">
+    <value>PNJ</value>
+  </data>
+  <data name="NpcIntro" xml:space="preserve">
+    <value>Créez vos PNJ avec + et posez-les avec l’épingle. Dans la scène, ajustez la position et les animations de chacun.</value>
+  </data>
+  <data name="NpcNew" xml:space="preserve">
+    <value>Nouveau PNJ</value>
+  </data>
+  <data name="NpcCopy" xml:space="preserve">
+    <value>Copier mon personnage et ses mods</value>
+  </data>
+  <data name="NpcSave" xml:space="preserve">
+    <value>Enregistrer le PNJ</value>
+  </data>
+  <data name="NpcRename" xml:space="preserve">
+    <value>Renommer</value>
+  </data>
+  <data name="NpcDefaultName" xml:space="preserve">
+    <value>PNJ {0}</value>
+    <comment>{0} est la première suite de lettres disponible, à partir de A.</comment>
+  </data>
+  <data name="NpcDelete" xml:space="preserve">
+    <value>Supprimer la fiche et ses fichiers</value>
+  </data>
+  <data name="NpcBrowse" xml:space="preserve">
+    <value>Choisir un fichier de confiance</value>
+  </data>
+  <data name="NpcPlace" xml:space="preserve">
+    <value>Poser à mes pieds</value>
+  </data>
+  <data name="NpcRemove" xml:space="preserve">
+    <value>Retirer de la scène</value>
+  </data>
+  <data name="NpcClear" xml:space="preserve">
+    <value>Retirer tous mes PNJ de la scène</value>
+  </data>
+  <data name="NpcHere" xml:space="preserve">
+    <value>Déplacer à mes pieds</value>
+  </data>
+  <data name="NpcPosition" xml:space="preserve">
+    <value>Déplacer</value>
+  </data>
+  <data name="NpcRotation" xml:space="preserve">
+    <value>Tourner</value>
+  </data>
+  <data name="NpcAnimation" xml:space="preserve">
+    <value>Rechercher une emote ou /cpose</value>
+  </data>
+  <data name="NpcPlay" xml:space="preserve">
+    <value>Rejouer</value>
+  </data>
+  <data name="NpcWorking" xml:space="preserve">
+    <value>Chargement…</value>
+  </data>
+  <data name="NpcNoProfile" xml:space="preserve">
+    <value>Customize+ n’a pas pu appliquer les proportions.</value>
+  </data>
+  <data name="NpcUnavailable" xml:space="preserve">
+    <value>Posez les PNJ en extérieur ou en logement, hors combat, cinématique et transition.</value>
+  </data>
+  <data name="NpcDistanceError" xml:space="preserve">
+    <value>Restez à moins de 100 yalms de votre personnage.</value>
+  </data>
+  <data name="NpcAnimationError" xml:space="preserve">
+    <value>Animation indisponible. Vérifiez qu’elle est débloquée et attendez la fin de l’emote en cours.</value>
+  </data>
+  <data name="NpcFileError" xml:space="preserve">
+    <value>Impossible de lire ou d’enregistrer ce PNJ. Vérifiez le format, la taille et l’accès au dossier.</value>
+  </data>
+  <data name="NpcActorError" xml:space="preserve">
+    <value>La création du PNJ a échoué ou le PNJ a disparu. Essayez de le poser à nouveau.</value>
+  </data>
+  <data name="NpcSlotsFull" xml:space="preserve">
+    <value>Le jeu n’a plus d’emplacement libre pour ce PNJ. Retirez un PNJ puis réessayez.</value>
+  </data>
+  <data name="NpcPenumbraError" xml:space="preserve">
+    <value>Penumbra a refusé l’opération {0} pour ce PNJ (code {1}).</value>
+  </data>
+  <data name="NpcPenumbraDisabled" xml:space="preserve">
+    <value>Les mods sont désactivés dans Penumbra.</value>
+  </data>
+  <data name="NpcCollectionMissing" xml:space="preserve">
+    <value>Penumbra n’a pas fourni d’identifiant pour la collection temporaire du PNJ.</value>
+  </data>
+  <data name="NpcGlamourerError" xml:space="preserve">
+    <value>Vérifiez que Glamourer est disponible et que le design ou l’apparence existe toujours.</value>
+  </data>
+  <data name="ChangelogNpcs" xml:space="preserve">
+    <value>Enregistrez et posez des PNJ, ajustez leur position, leur orientation et leur taille dans la scène et conservez-les en GPose. Suivez les téléchargements sous les silhouettes de chargement.</value>
+  </data>
+  <data name="NpcRefreshScene" xml:space="preserve">
+    <value>Rafraîchir tous les PNJ de la scène</value>
+  </data>
+  <data name="NpcRefreshError" xml:space="preserve">
+    <value>Impossible de rafraîchir certains PNJ.</value>
+  </data>
+  <data name="NpcStop" xml:space="preserve">
+    <value>Réinitialiser l’animation</value>
+  </data>
+  <data name="NpcLoopOn" xml:space="preserve">
+    <value>Jouer en boucle</value>
+  </data>
+  <data name="NpcLoopOff" xml:space="preserve">
+    <value>Arrêter la boucle</value>
+  </data>
+  <data name="RelayTitle" xml:space="preserve">
+    <value>Relais PNJ</value>
+  </data>
+  <data name="RelayHelp" xml:space="preserve">
+    <value>Sidekick rejoint le dernier relais choisi à la connexion et après une coupure. Déconnectez-vous du relais pour arrêter. Le relais reçoit votre lieu actuel, y compris l’adresse de logement. Les membres proches dans le même monde, la même zone et la même instance voient vos PNJ posés. Rejoignez uniquement des relais de confiance et gardez les invitations privées.</value>
+  </data>
+  <data name="RelayAdd" xml:space="preserve">
+    <value>Ajouter un relais</value>
+  </data>
+  <data name="RelayName" xml:space="preserve">
+    <value>Nom du serveur</value>
+  </data>
+  <data name="RelayInvitation" xml:space="preserve">
+    <value>Invitation privée (adresse:port/code)</value>
+  </data>
+  <data name="NpcDownload" xml:space="preserve">
+    <value>{0} / {1} Mo</value>
+  </data>
+  <data name="RelayPassword" xml:space="preserve">
+    <value>Mot de passe du relais (facultatif)</value>
+  </data>
+  <data name="RelayPasswordSaved" xml:space="preserve">
+    <value>Mot de passe enregistré</value>
+  </data>
+  <data name="RelayForgetPassword" xml:space="preserve">
+    <value>Oublier le mot de passe enregistré</value>
+  </data>
+  <data name="RelayPasswordRequired" xml:space="preserve">
+    <value>Mot de passe manquant ou incorrect. Modifiez le relais puis reconnectez-vous.</value>
+  </data>
+  <data name="RelayConnect" xml:space="preserve">
+    <value>Se connecter, partager mes PNJ posés et se reconnecter automatiquement</value>
+  </data>
+  <data name="RelayDisconnect" xml:space="preserve">
+    <value>Se déconnecter et arrêter la reconnexion automatique</value>
+  </data>
+  <data name="RelayMods" xml:space="preserve">
+    <value>Partager les mods</value>
+  </data>
+  <data name="RelayModsHelp" xml:space="preserve">
+    <value>Envoyez et chargez les fichiers d’apparence du groupe. Chaque PNJ peut utiliser jusqu’à 512 Mio en transfert et 2 Gio après extraction. Réservez cette option aux groupes de confiance et aux fichiers que vous pouvez partager.</value>
+  </data>
+  <data name="RelaySave" xml:space="preserve">
+    <value>Enregistrer le relais</value>
+  </data>
+  <data name="RelayInvalid" xml:space="preserve">
+    <value>Vérifiez le nom et l’invitation complète. Le nom et l’adresse doivent être uniques.</value>
+  </data>
+  <data name="RelayConnecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="RelayConnected" xml:space="preserve">
+    <value>Connecté - {0} en ligne</value>
+  </data>
+  <data name="RelayDenied" xml:space="preserve">
+    <value>Accès refusé. Vérifiez l’invitation et le certificat.</value>
+  </data>
+  <data name="RelayFailed" xml:space="preserve">
+    <value>Connexion interrompue. Reconnexion automatique…</value>
+  </data>
+  <data name="RelayTransfer" xml:space="preserve">
+    <value>Transfert des fichiers d’apparence…</value>
+  </data>
+  <data name="RelayFilesError" xml:space="preserve">
+    <value>Échec du transfert de certains fichiers. Les apparences de base restent partagées.</value>
+  </data>
+  <data name="RelayGuests" xml:space="preserve">
+    <value>PNJ proches du relais - {0}</value>
+  </data>
+  <data name="RelaySceneError" xml:space="preserve">
+    <value>Impossible d’afficher un PNJ partagé. Vérifiez son apparence et ses plugins.</value>
+  </data>
+  <data name="ChangelogRelay" xml:space="preserve">
+    <value>Partagez vos scènes temporaires avec une invitation privée et un mot de passe facultatif. Sidekick se reconnecte au dernier relais et affiche les Mo reçus et le total sous chaque PNJ.</value>
+  </data>
+  <data name="NpcScale" xml:space="preserve">
+    <value>Redimensionner</value>
+  </data>
+  <data name="NpcConfirm" xml:space="preserve">
+    <value>Valider</value>
+  </data>
+  <data name="NpcLibrary" xml:space="preserve">
+    <value>Bibliothèque de PNJ</value>
+  </data>
+  <data name="NpcRestore" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="NpcScene" xml:space="preserve">
+    <value>Scène</value>
+  </data>
 </root>

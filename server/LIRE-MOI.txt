@@ -1,0 +1,64 @@
+SIDEKICK RELAY | WINDOWS x64
+
+1. Extrayez le ZIP sur le PC serveur dans un dossier privé accessible en écriture.
+   Double-cliquez sur Sidekick.Relay.exe. Aucun SDK ni jeu requis.
+2. Saisissez une fois votre IP publique IPv4 ou domaine, sans port ni https://.
+   Choisissez un mot de passe et confirmez-le, ou appuyez directement sur Entrée
+   pour autoriser les connexions avec la seule invitation. Ce choix est mémorisé.
+   Laissez la fenêtre ouverte. Ctrl+C arrête le relais.
+3. Pour Internet, autorisez le TCP entrant 17443 dans le pare-feu de ce PC et
+   redirigez ce seul port TCP de la box vers l'IP locale fixe du PC serveur.
+   Un accès entrant est nécessaire. En cas de CGNAT, demandez une IPv4 publique
+   à votre opérateur. En cas d'IP dynamique, utilisez un nom DNS dynamique.
+4. Transmettez en privé la ligne adresse:port/code de private/invitation.txt.
+   Si vous utilisez un mot de passe, transmettez-le séparément.
+   Chaque membre ouvre /sk > Paramètres > Relais PNJ > +, saisit un nom et colle
+   l'invitation. Saisissez le mot de passe si nécessaire, enregistrez puis
+   cliquez sur la prise. Sidekick retient le mot de passe pour votre utilisateur
+   Windows. Le crayon permet de le modifier et la gomme de l'oublier.
+   Sidekick rejoint ce relais à la connexion et après une coupure. Cliquez sur
+   Déconnecter dans les paramètres pour arrêter la reconnexion automatique.
+   Pour une connexion locale sans NAT loopback, remplacez uniquement le nom
+   du serveur par son IP locale dans la copie de l'invitation.
+5. Les PNJ posés sont visibles entre joueurs connectés dans le même monde et
+   lieu, dans un rayon de 100 yalms. Seul le créateur peut modifier ou retirer
+   ses PNJ. Validez le déplacement, la rotation ou la taille avec la coche pour
+   partager le résultat. La bibliothèque reste locale. Le nombre de PNJ visibles
+   dépend des emplacements libres dans le jeu sur chaque PC.
+   À la déconnexion du relais, les autres joueurs ne voient plus vos PNJ.
+   Après un crash du créateur, compter environ 8 s.
+   Le relais accepte 16 connexions. Il ne sauvegarde pas les scènes.
+
+CONFIDENTIALITÉ
+Le lien contient l'empreinte du certificat HTTPS et une clé commune. Toute personne
+qui le possède peut participer si le mot de passe est désactivé.
+Ne publiez jamais ce lien, le dossier private ou une
+capture de la console. L'hôte doit être de confiance.
+Le lieu courant (monde, zone, instance et adresse de logement le cas échéant),
+les noms, apparences de base, positions et animations des PNJ posés sont partagés.
+Les emotes sont soumises au déblocage sur le personnage de chaque participant.
+
+L'option Mods envoie et reçoit aussi les ressources d'apparence des PNJ compatibles.
+Activez-la uniquement dans un groupe de confiance avec l'autorisation de partager
+ces fichiers. Le relais peut lire les données et les autres participants peuvent
+les conserver. Les gros paquets sont compressés. Limite de 512 Mio par envoi,
+2 Gio par PNJ après extraction et 4 Gio temporaires sur le serveur.
+Les deux côtés doivent activer cette option pour voir les mods. Penumbra,
+Glamourer et Customize+ sont nécessaires selon les ressources. La barre sous
+la silhouette indique les Mo reçus et le total à télécharger, après compression.
+Le chargement du modèle est indiqué séparément. Les fichiers
+issus des MCDF et des copies peuvent être transférés. Les anciens PNJ créés
+à partir d’un design Glamourer partagent leur apparence de base.
+
+ADRESSE STABLE
+Pour changer, activer ou désactiver le mot de passe, arrêtez le relais,
+lancez Mot-de-passe.cmd puis relancez le relais. L'invitation reste la même.
+Un joueur déjà connecté à une ancienne version peut ajouter le mot de passe
+au relais enregistré sans ressaisir l'invitation.
+Le port TCP 17443 reste fixe. Pour mettre à jour, arrêtez le serveur, remplacez
+l'exécutable et conservez private. Pour changer d'adresse, modifiez private/adresse.txt
+puis relancez. Pour révoquer toutes les invitations, arrêtez le serveur, supprimez
+private/cle.txt et relancez. Pour renouveler le certificat (5 ans), faites de même
+avec private/identite.pfx. Distribuez la nouvelle invitation après ces changements.
+Pour tester sur ce PC seulement, lancez Sidekick.Relay.exe --loopback.
+Ce mode utilise une invitation séparée dans private-local/invitation.txt.

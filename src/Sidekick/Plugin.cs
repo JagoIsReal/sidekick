@@ -13,6 +13,7 @@ using Sidekick.Poses;
 using Sidekick.Commands;
 using Sidekick.Appearance;
 using Sidekick.Status;
+using Sidekick.Npcs;
 
 namespace Sidekick;
 
@@ -33,6 +34,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CposeController cposes;
     private readonly GlamourerRuleController glamourerRules;
     private readonly StatusRuleController statusRules;
+    private readonly NpcController npcs;
+    private readonly NpcLabels labels;
     private readonly IChatGui chatGui;
     private readonly bool shortCommandRegistered;
     private readonly CommandInfo commandInfo;
@@ -40,7 +43,7 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin(IDalamudPluginInterface pluginInterface, ICommandManager commands, IChatGui chatGui,
         IClientState clientState, IPlayerState playerState, IFramework framework, IPluginLog log,
         IDataManager data, ICondition condition,
-        IObjectTable objects, IGameConfig gameConfig)
+        IObjectTable objects, IGameConfig gameConfig, IGameGui gameGui, IUnlockState unlocks)
     {
         this.pluginInterface = pluginInterface;
         this.commands = commands;
@@ -60,7 +63,10 @@ public sealed class Plugin : IDalamudPlugin
             new GlamourerGateway(pluginInterface, objects), log, configuration.Value.Glamourer, configuration.Value.RuleProfiles);
         statusRules = new StatusRuleController(framework, clientState, ruleContext,
             new GameOnlineStatus(framework, ruleContext).TryApply, log, configuration.Value.StatusRules, configuration.Value.RuleProfiles);
-        settings = new SettingsWindow(configuration, character, highlighter, data, modRules, focus, glamourerRules, statusRules,
+        npcs = new NpcController(pluginInterface, configuration, framework, clientState, playerState, objects, condition, log,
+            new NpcEmotes(data, unlocks), ruleContext);
+        labels = new NpcLabels(gameGui, npcs, configuration.Value);
+        settings = new SettingsWindow(configuration, character, highlighter, data, modRules, focus, glamourerRules, statusRules, npcs,
             () => commandInfo.HelpMessage = Strings.CommandHelp);
         cposes = new CposeController(framework, new GameCpose(framework, clientState, playerState, objects, condition, data, log), chatGui, log);
         windows.AddWindow(settings);
@@ -68,6 +74,7 @@ public sealed class Plugin : IDalamudPlugin
         if (!commands.AddHandler(Command, commandInfo))
         {
             windows.RemoveAllWindows();
+            npcs.Dispose();
             character.Dispose();
             modRules.Dispose();
             earlyHousing.Dispose();
@@ -85,13 +92,17 @@ public sealed class Plugin : IDalamudPlugin
             chatGui.PrintError(Strings.FocusShortCommandUnavailable);
         }
         chat = new ChatSubscription(chatGui, log, highlighter, character, focus);
+        pluginInterface.UiBuilder.DisableGposeUiHide = true;
         pluginInterface.UiBuilder.Draw += windows.Draw;
+        pluginInterface.UiBuilder.Draw += labels.Draw;
         pluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
         pluginInterface.UiBuilder.OpenMainUi += OpenSettings;
     }
 
     public void Dispose()
     {
+        pluginInterface.UiBuilder.Draw -= labels.Draw;
+        npcs.Dispose();
         chat.Dispose();
         cposes.Dispose();
         focus.Dispose();

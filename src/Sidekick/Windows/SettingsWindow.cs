@@ -28,6 +28,7 @@ internal sealed class SettingsWindow : Window
     private readonly FocusSettingsPanel focusPanel;
     private readonly GlamourerRulesPanel glamourerPanel;
     private readonly StatusRulesPanel statusPanel;
+    private readonly NpcPanel npcPanel;
     private readonly LocationChoices choices;
     private readonly CommandsPanel commands = new();
     private readonly ChangelogPanel changelog = new();
@@ -41,7 +42,7 @@ internal sealed class SettingsWindow : Window
 
     public SettingsWindow(ConfigurationStore store, LocalCharacterTracker character, ChatHighlighter highlighter,
         IDataManager data, ModRuleController modRules, FocusController focus, GlamourerRuleController glamourer,
-        StatusRuleController statusRules, Action? languageChanged = null)
+        StatusRuleController statusRules, Npcs.NpcController npcs, Action? languageChanged = null)
         : base($"{Strings.SettingsTitle}###Sidekick.Settings")
     {
         this.store = store;
@@ -54,8 +55,9 @@ internal sealed class SettingsWindow : Window
         mods = new ModRulesPanel(store, modRules, choices, profiles);
         glamourerPanel = new GlamourerRulesPanel(store, glamourer, profiles, choices);
         statusPanel = new StatusRulesPanel(store, statusRules, profiles, choices);
+        npcPanel = new NpcPanel(store, npcs);
         focusPanel = new FocusSettingsPanel(store, focus, choices);
-        preferences = new PreferencesPanel(store, SetLanguage);
+        preferences = new PreferencesPanel(store, SetLanguage, npcs);
         Size = new Vector2(820, 760);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(520, 400), MaximumSize = new Vector2(float.MaxValue) };
@@ -69,6 +71,12 @@ internal sealed class SettingsWindow : Window
 
     public override void Draw()
     {
+        try { DrawContent(); }
+        finally { Ui.DrawTooltip(); }
+    }
+
+    private void DrawContent()
+    {
         if (!store.CanSave)
             Ui.Wrapped(Strings.ConfigurationReadError);
         else if (store.SaveFailed)
@@ -78,6 +86,7 @@ internal sealed class SettingsWindow : Window
             return;
         DrawTab("Chat", Strings.ChatTab, DrawChat);
         DrawTab("Focus", Strings.FocusTab, focusPanel.Draw);
+        DrawTab("Npcs", Strings.NpcTab, npcPanel.Draw);
         DrawTab("ModRules", Strings.ModRulesTab, mods.Draw, false);
         DrawTab("Glamourer", Strings.GlamourerTab, glamourerPanel.Draw, false);
         DrawTab("Status", Strings.StatusRulesTab, statusPanel.Draw, false);
@@ -105,6 +114,7 @@ internal sealed class SettingsWindow : Window
             return;
         if (activeTab != id)
         {
+            if (activeTab == "Npcs") npcPanel.CancelEdit();
             FlushChanges();
             activeTab = id;
         }
@@ -170,7 +180,11 @@ internal sealed class SettingsWindow : Window
 
     }
 
-    public override void OnClose() => FlushChanges();
+    public override void OnClose()
+    {
+        npcPanel.CancelEdit();
+        FlushChanges();
+    }
 
     public void FlushChanges()
     {

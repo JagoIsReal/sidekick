@@ -17,3 +17,6 @@ runs:
     - name: Build, test and validate package
       shell: pwsh
       run: ./scripts/Build.ps1
+    - name: Package the Windows x64 relay
+      shell: pwsh
+      run: ./scripts/Build-Relay.ps1
