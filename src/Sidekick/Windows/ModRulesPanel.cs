@@ -54,7 +54,7 @@ internal sealed class ModRulesPanel
         Ui.Muted(string.Format(CultureInfo.InvariantCulture, Strings.ModRulesStatus, controller.ActiveCount, controller.SkippedCount));
         if (controller.Failed)
             Ui.Wrapped(Strings.ModIntegrationError);
-        if (settings.Rules.Any(r => r.EarlyApplication))
+        if (settings.Rules.Any(r => r.EarlyApplication && r.SupportsEarlyApplication))
             Ui.Muted(string.Format(CultureInfo.InvariantCulture, Strings.EarlyApplicationResult, controller.LastEarlyApplications));
 
         ImGui.Spacing();
@@ -127,6 +127,9 @@ internal sealed class ModRulesPanel
             ImGui.TextUnformatted(rule.Name);
             Ui.Muted(string.Format(CultureInfo.InvariantCulture, Strings.RuleSummary,
                 ActionName(rule.Action), CollectionName(rule.CollectionId), RefreshName(rule.RefreshMode)));
+            if (rule.Action == ModAction.Option && rule.Option is { } option)
+                Ui.Muted($"{option.Group} → {option.Choice}");
+            RuleTimingPanel.Summary(rule.DelaySeconds, rule.ReleaseDelaySeconds);
             ImGui.TableSetColumnIndex(2);
             ImGui.TextUnformatted(rule.Mods.Count.ToString(CultureInfo.InvariantCulture));
             ImGui.TableSetColumnIndex(3);
@@ -206,7 +209,8 @@ internal sealed class ModRulesPanel
         ImGui.EndChild();
         ImGui.Separator();
         if (invalid)
-            Ui.Wrapped(Strings.ModRuleInvalid);
+            Ui.Wrapped(rule.Action == ModAction.Option && (rule.Mods.Count != 1 || rule.Option is not { Valid: true })
+                ? Strings.ModOptionInvalid : Strings.ModRuleInvalid);
         if (Ui.TextButton("Sidekick.ModRules.Save", FontAwesomeIcon.Save, Strings.SaveModRule, new Vector2(150 * Ui.Scale, 0), true))
         {
             rule.Name = rule.Name.Trim();
@@ -235,7 +239,7 @@ internal sealed class ModRulesPanel
         Ui.Section("Execution", Strings.ExecutionSection, Strings.ModRulesHelp);
         Ui.Label("Action", Strings.ModAction);
         var action = (int)rule.Action;
-        if (Ui.Combo("Action", ref action, new[] { Strings.EnableMod, Strings.DisableMod, Strings.ToggleMod }))
+        if (Ui.Combo("Action", ref action, [Strings.EnableMod, Strings.DisableMod, Strings.ToggleMod, Strings.ModOption]))
             rule.Action = (ModAction)action;
         Ui.Label("Collection", Strings.TargetCollection, Strings.TargetCollectionHelp);
         if (Ui.BeginCombo("Collection", CollectionName(rule.CollectionId)))
@@ -266,11 +270,17 @@ internal sealed class ModRulesPanel
             rule.RefreshMode = (ModRefreshMode)refresh;
         ImGui.Spacing();
         ImGui.BeginDisabled(!rule.SupportsEarlyApplication);
-        var early = rule.EarlyApplication;
+        var early = rule.SupportsEarlyApplication && rule.EarlyApplication;
         if (ImGui.Checkbox($"{Strings.EarlyApplication}###EarlyApplication", ref early))
             rule.EarlyApplication = early;
         ImGui.EndDisabled();
         Ui.Help("EarlyApplicationHelp", Strings.EarlyApplicationHelp);
+        (rule.DelaySeconds, rule.ReleaseDelaySeconds) = RuleTimingPanel.Draw(rule.DelaySeconds, rule.ReleaseDelaySeconds);
+        if (rule.Action == ModAction.Option)
+        {
+            DrawOption(rule);
+            return;
+        }
         Ui.Section("SelectedMods", string.Format(CultureInfo.InvariantCulture, Strings.SelectedMods, rule.Mods.Count));
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextWithHint("###SearchMods", Strings.SearchMods, ref search, 128);
@@ -293,6 +303,7 @@ internal sealed class ModRulesPanel
                         rule.Mods.Add(mod.Id);
                     else
                         rule.Mods.Remove(mod.Id);
+                    rule.Option = null;
                 }
                 ImGui.EndDisabled();
                 ImGui.SameLine();
@@ -304,6 +315,75 @@ internal sealed class ModRulesPanel
         ImGui.EndChild();
     }
 
+    private void DrawOption(ModLocationRule rule)
+    {
+        if (Ui.Section("Options", Strings.ModOption, Strings.ModOptionHelp, FontAwesomeIcon.Sync, Strings.RefreshListsHelp))
+            controller.RefreshLists();
+        var mod = rule.Mods.Count == 1 ? rule.Mods[0] : null;
+        ImGui.SetNextItemWidth(-1);
+        if (Ui.BeginCombo("Option.Mod", mod == null ? Strings.SearchMods : controller.Mods.GetValueOrDefault(mod) ?? mod))
+        {
+            if (ImGui.IsWindowAppearing())
+            {
+                search = "";
+                ImGui.SetKeyboardFocusHere();
+            }
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("###SearchMod", Strings.SearchMods, ref search, 128);
+            foreach (var (id, name) in controller.Mods.OrderBy(m => m.Value, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!name.Contains(search, StringComparison.OrdinalIgnoreCase) && !id.Contains(search, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (ImGui.Selectable($"{name}###{id}", mod == id) && mod != id)
+                {
+                    rule.Mods = [id];
+                    rule.Option = null;
+                    mod = id;
+                }
+                Ui.Tooltip(id);
+            }
+            ImGui.EndCombo();
+        }
+        if (mod == null) return;
+        var groups = controller.OptionsFor(mod);
+        if (groups == null) return;
+        if (groups.Count == 0)
+        {
+            Ui.Muted(controller.Available ? Strings.NoModOptions : Strings.PenumbraUnavailableShort);
+            return;
+        }
+        Ui.Label("Group", Strings.OptionGroup);
+        if (Ui.BeginCombo("Option.Group", rule.Option?.Group ?? Strings.ChooseGroup))
+        {
+            foreach (var group in groups)
+                if (ImGui.Selectable($"{group.Name}###{group.Name}", rule.Option?.Group == group.Name)
+                    && (rule.Option?.Group != group.Name || group.Single != (rule.Option.Action == OptionAction.Select)))
+                    rule.Option = new ModOption(group.Name, "", group.Single ? OptionAction.Select : OptionAction.Enable);
+            ImGui.EndCombo();
+        }
+        if (rule.Option is not { } option) return;
+        var selected = groups.FirstOrDefault(g => g.Name == option.Group);
+        if (selected == null || selected.Single != (option.Action == OptionAction.Select))
+        {
+            Ui.Muted(Strings.MissingModOption);
+            return;
+        }
+        Ui.Label("Choice", Strings.OptionChoice);
+        if (Ui.BeginCombo("Option.Choice", option.Choice.Length == 0 ? Strings.ChooseOption : option.Choice))
+        {
+            foreach (var choice in selected.Choices)
+                if (ImGui.Selectable($"{choice}###{choice}", choice == option.Choice))
+                    rule.Option = option = option with { Choice = choice };
+            ImGui.EndCombo();
+        }
+        if (option.Choice.Length != 0 && !option.Matches(selected)) Ui.Muted(Strings.MissingModOption);
+        if (selected.Single) return;
+        Ui.Label("OptionAction", Strings.ModAction);
+        var index = (int)option.Action - 1;
+        if (Ui.Combo("Option.Action", ref index, [Strings.EnableMod, Strings.DisableMod, Strings.ToggleMod]))
+            rule.Option = option with { Action = (OptionAction)(index + 1) };
+    }
+
     private string CollectionName(Guid? id) => id.HasValue
         ? controller.Collections.GetValueOrDefault(id.Value) ?? Strings.MissingCollection : Strings.CurrentCharacterCollection;
 
@@ -311,6 +391,7 @@ internal sealed class ModRulesPanel
     {
         ModAction.Enable => Strings.EnableMod,
         ModAction.Disable => Strings.DisableMod,
+        ModAction.Option => Strings.ModOption,
         _ => Strings.ToggleMod,
     };
 
@@ -329,6 +410,7 @@ internal sealed class ModRulesPanel
             territory = string.Format(CultureInfo.InvariantCulture, Strings.ResidentialLocation, choices.Territory(district), territory);
         var heading = string.Format(CultureInfo.InvariantCulture, Strings.LocationHeading, choices.World(location.WorldId), territory);
         var details = new List<string>();
+        if (location.WeatherFromWeatherman) details.Add(conditions.DescribeWeather(location));
         if (location.PublicInstanceId > 0)
             details.Add(string.Format(CultureInfo.InvariantCulture, Strings.InstanceSummary, location.PublicInstanceId));
         if (location.Ward.HasValue)

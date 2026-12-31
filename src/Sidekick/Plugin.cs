@@ -55,7 +55,8 @@ public sealed class Plugin : IDalamudPlugin
         var highlighter = new ChatHighlighter(configuration.Value);
         focus = new FocusController(configuration, new NearbyFocusPlayers(clientState, objects, condition, framework),
             new GameChatColors(gameConfig, data), framework, log);
-        var ruleContext = new GameLocationReader(clientState, playerState, condition, objects);
+        var gameContext = new GameLocationReader(clientState, playerState, condition, objects);
+        var ruleContext = new WeathermanLocationReader(gameContext, pluginInterface, log);
         earlyHousing = new EarlyHousingReader(clientState, playerState);
         modRules = new ModRuleController(framework, log, ruleContext,
             new PenumbraGateway(pluginInterface, commands), configuration.Value.ModRules, configuration.Value.RuleProfiles, earlyHousing);
@@ -64,7 +65,7 @@ public sealed class Plugin : IDalamudPlugin
         statusRules = new StatusRuleController(framework, clientState, ruleContext,
             new GameOnlineStatus(framework, ruleContext).TryApply, log, configuration.Value.StatusRules, configuration.Value.RuleProfiles);
         npcs = new NpcController(pluginInterface, configuration, framework, clientState, playerState, objects, condition, log,
-            new NpcEmotes(data, unlocks), ruleContext);
+            new NpcEmotes(data, unlocks), gameContext);
         labels = new NpcLabels(gameGui, npcs, configuration.Value);
         settings = new SettingsWindow(configuration, character, highlighter, data, modRules, focus, glamourerRules, statusRules, npcs,
             () => commandInfo.HelpMessage = Strings.CommandHelp);

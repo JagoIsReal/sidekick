@@ -10,6 +10,7 @@ internal interface IPenumbraGateway
     Guid? CurrentCollection();
     IReadOnlyDictionary<Guid, string> GetCollections();
     IReadOnlyDictionary<string, string> GetMods();
+    IReadOnlyList<ModOptionGroup> GetOptionGroups(string mod);
     ModState? ReadPermanent(Guid collection, string mod);
     bool HasTemporary(Guid collection, string mod);
     bool Apply(Guid collection, string mod, ModState state);

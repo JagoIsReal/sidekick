@@ -31,6 +31,21 @@ internal sealed class ModRuleController : IDisposable
     internal IReadOnlyDictionary<string, string> Mods { get; private set; } = new Dictionary<string, string>();
     internal IReadOnlyDictionary<Guid, string> Collections { get; private set; } = new Dictionary<Guid, string>();
     private bool refreshLists = true;
+    private string? requestedMod;
+    private string? loadedMod;
+    private IReadOnlyList<ModOptionGroup> groups = [];
+
+    // The editor only requests the currently selected mod. Perform IPC in Poll, never in Draw.
+    internal IReadOnlyList<ModOptionGroup>? OptionsFor(string mod)
+    {
+        if (!Available) return [];
+        if (requestedMod != mod)
+        {
+            requestedMod = mod;
+            nextPoll = 0;
+        }
+        return loadedMod == mod ? groups : null;
+    }
 
     internal ModRuleController(IFramework framework, IPluginLog log, ILocationReader reader,
         IPenumbraGateway penumbra, ModRuleSettings settings, RuleProfileSettings? profiles = null,
@@ -71,8 +86,8 @@ internal sealed class ModRuleController : IDisposable
         {
             var transitioning = reader.IsTransitioning;
             // Sample every framework frame when opted in; 500 ms can miss the loading window.
-            var earlyEnabled = settings.Enabled && settings.Rules.Any(r => r.Enabled && r.IsValid
-                && r.EarlyApplication && r.SupportsEarlyApplication);
+            var earlyEnabled = settings.Enabled && settings.Rules.Any(r => r.Enabled && r.EarlyApplication
+                && r.SupportsEarlyApplication && r.IsValid);
             var earlyLocation = earlyEnabled ? earlyReader?.Read(transitioning) : null;
             if (!earlyEnabled) earlyReader?.Reset();
             if (transitioning != wasTransitioning)
@@ -99,13 +114,22 @@ internal sealed class ModRuleController : IDisposable
                 {
                     Mods = new Dictionary<string, string>();
                     Collections = new Dictionary<Guid, string>();
+                    loadedMod = null;
+                    groups = [];
                     return;
                 }
                 if (refreshLists)
                 {
                     Mods = penumbra.GetMods();
                     Collections = penumbra.GetCollections();
+                    loadedMod = null;
                     refreshLists = false;
+                }
+                if (requestedMod != null && loadedMod != requestedMod)
+                {
+                    loadedMod = requestedMod;
+                    groups = [];
+                    groups = penumbra.GetOptionGroups(loadedMod);
                 }
             }
             if (Available && transitioning && earlyLocation is not null
@@ -141,7 +165,7 @@ internal sealed class ModRuleController : IDisposable
                 return;
             }
             if (!stable.Ready(location, false, now)) return;
-            engine.Update(location, location is null ? null : penumbra.CurrentCollection());
+            engine.Update(location, location is null ? null : penumbra.CurrentCollection(), now: now);
             Failed = engine.CleanupPending;
             if (Failed && !errorLogged)
             {

@@ -111,6 +111,205 @@ public sealed class ModRuleTests
     }
 
     [Fact]
+    public void FiveMinuteDryingDelayStartsWhenRainStopsAndResetsIfRainReturns()
+    {
+        var api = new FakePenumbra();
+        var rule = Rule(ModAction.Toggle);
+        rule.Location = new LocationCondition { WeatherIds = [7, 8] };
+        rule.ReleaseDelaySeconds = 300;
+        var engine = new ModRuleEngine(new() { Enabled = true, Rules = [rule] }, api);
+        var rain = Here with { WeatherId = 7 };
+        var clear = Here with { WeatherId = 1 };
+        engine.Update(clear, Collection, now: 0);
+        Assert.Empty(api.Temporary);
+        engine.Update(rain, Collection, now: 1000);
+        engine.Update(clear, Collection, now: 2000);
+        engine.Update(clear with { Daytime = false }, Collection, now: 301999);
+        Assert.True(Assert.Single(api.Temporary).Value.Enabled);
+        engine.Update(rain with { WeatherId = 8 }, Collection, now: 302000);
+        engine.Update(clear, Collection, now: 305000);
+        engine.Update(clear, Collection, now: 604999);
+        Assert.Single(api.Temporary);
+        Assert.Equal(1, api.ApplyCalls);
+        Assert.Single(api.Redraws);
+        engine.Update(clear, Collection, now: 605000);
+        Assert.Empty(api.Temporary);
+        Assert.Equal(2, api.Redraws.Count);
+    }
+
+    [Fact]
+    public void ActivationMustStayMatchedOnTheSameCharacterAndCollection()
+    {
+        var api = new FakePenumbra();
+        var rule = Rule();
+        rule.DelaySeconds = 10;
+        rule.ReleaseDelaySeconds = 5;
+        var engine = new ModRuleEngine(new() { Enabled = true, Rules = [rule] }, api);
+        var ann = Here with { Character = CharacterIdentity.FromName("Ann Example", 21) };
+        var other = Here with { Character = CharacterIdentity.FromName("Ann Example", 22) };
+        engine.Update(ann, Collection, now: 0);
+        engine.Update(ann with { TerritoryId = 9 }, Collection, now: 9000);
+        engine.Update(ann, Collection, now: 10000);
+        engine.Update(other, Collection, now: 19500);
+        var next = Guid.NewGuid();
+        engine.Update(other, next, now: 28500);
+        engine.Update(other, next, now: 38499);
+        Assert.Empty(api.Temporary);
+        engine.Update(other, next, now: 38500);
+        Assert.Equal(next, Assert.Single(api.Temporary).Key.Item1);
+        engine.Update(null, null, now: 39000);
+        Assert.Empty(api.Temporary);
+        engine.Update(ann, Collection, now: 41000);
+        Assert.Empty(api.Temporary);
+    }
+
+    [Fact]
+    public void ReleaseDelayDoesNotApplyAnOverriddenRuleOrOutliveDisable()
+    {
+        var api = new FakePenumbra();
+        var rule = Rule();
+        rule.ReleaseDelaySeconds = 300;
+        var winner = Rule(ModAction.Disable);
+        var settings = new ModRuleSettings { Enabled = true, Rules = [rule, winner] };
+        var engine = new ModRuleEngine(settings, api);
+        engine.Update(Here, Collection, now: 0);
+        Assert.False(Assert.Single(api.Temporary).Value.Enabled);
+        engine.Update(Here with { TerritoryId = 101 }, Collection, now: 1000);
+        Assert.Empty(api.Temporary);
+        settings.Rules.Remove(winner);
+        engine.Update(Here, Collection, now: 2000);
+        engine.Update(Here with { TerritoryId = 101 }, Collection, now: 3000);
+        Assert.True(Assert.Single(api.Temporary).Value.Enabled);
+        rule.Enabled = false;
+        engine.Update(Here, Collection, now: 3500);
+        Assert.Empty(api.Temporary);
+    }
+
+    [Theory]
+    [InlineData(OptionAction.Select, "Wet")]
+    [InlineData(OptionAction.Enable, "Dry,Wet")]
+    [InlineData(OptionAction.Disable, "Dry")]
+    [InlineData(OptionAction.Toggle, "Dry,Wet")]
+    public void OptionPreservesOtherGroupsPriorityAndPermanentModState(OptionAction action, string expected)
+    {
+        var initial = action == OptionAction.Disable ? new[] { "Dry", "Wet" } : ["Dry"];
+        var api = new FakePenumbra
+        {
+            Groups = [new("Skin", action == OptionAction.Select, ["Dry", "Wet"])],
+            Baseline = new ModState(false, 37, new Dictionary<string, IReadOnlyList<string>>
+            { ["Skin"] = initial, ["Color"] = new[] { "Blue" } }),
+        };
+        var rule = Rule(ModAction.Option);
+        rule.Option = new ModOption("Skin", "Wet", action);
+        var engine = new ModRuleEngine(new() { Enabled = true, Rules = [rule] }, api);
+        engine.Update(Here, Collection);
+        engine.Update(Here, Collection);
+        var applied = Assert.Single(api.Temporary).Value;
+        Assert.Equal(1, api.ApplyCalls);
+        Assert.False(applied.Enabled);
+        Assert.Equal(37, applied.Priority);
+        Assert.Equal("Blue", Assert.Single(applied.Options["Color"]));
+        Assert.Equal(expected, string.Join(",", applied.Options["Skin"]));
+        engine.Update(Here with { TerritoryId = 101 }, Collection);
+        Assert.Empty(api.Temporary);
+        Assert.Equal(initial, api.Baseline.Options["Skin"]);
+    }
+
+    [Fact]
+    public void AProfileOptionRespondsToEachWetConditionOnlyForTheRightHomeWorld()
+    {
+        var profile = new RuleCharacterProfile { CharacterName = "Ann Example", HomeWorldId = 71 };
+        var api = new FakePenumbra
+        {
+            Groups = [new("Drenched", false, ["Enabled"])],
+            Baseline = new ModState(true, 1, new Dictionary<string, IReadOnlyList<string>>()),
+        };
+        var rule = Rule(ModAction.Option);
+        rule.ProfileId = profile.Id;
+        rule.Location = new() { MatchAnyWeatherOrActivity = true, WeatherIds = [7, 8], Swimming = true, Diving = true };
+        rule.Option = new("Drenched", "Enabled", OptionAction.Enable);
+        var engine = new ModRuleEngine(new() { Enabled = true, Rules = [rule.Copy()] }, api, new() { Characters = [profile] });
+        var dry = Here with { Character = CharacterIdentity.FromName(profile.CharacterName, 71), WeatherId = 1, Swimming = false, Diving = false };
+        foreach (var wet in new[] { dry with { WeatherId = 8 }, dry with { Swimming = true }, dry with { Swimming = true, Diving = true } })
+        {
+            engine.Update(wet with { Character = CharacterIdentity.FromName(profile.CharacterName, 22) }, Collection);
+            Assert.Empty(api.Temporary);
+            engine.Update(wet, Collection);
+            Assert.Equal("Enabled", Assert.Single(Assert.Single(api.Temporary).Value.Options["Drenched"]));
+            engine.Update(dry, Collection);
+            Assert.Empty(api.Temporary);
+        }
+    }
+
+    [Fact]
+    public void DelayedOptionToggleUnchecksOnceAndPreservesSiblingChoicesThroughReentry()
+    {
+        var api = new FakePenumbra
+        {
+            Groups = [new("Skin", false, ["Freckles", "Wet"])],
+            Baseline = new ModState(true, 5, new Dictionary<string, IReadOnlyList<string>>
+            { ["Skin"] = new[] { "Freckles", "Wet" } }),
+        };
+        var rule = Rule(ModAction.Option);
+        rule.Option = new("Skin", "Wet", OptionAction.Toggle);
+        rule.DelaySeconds = 1;
+        rule.ReleaseDelaySeconds = 300;
+        var engine = new ModRuleEngine(new() { Enabled = true, Rules = [rule] }, api);
+        var away = Here with { TerritoryId = 101 };
+        engine.Update(Here, Collection, now: 0);
+        Assert.Equal(0, api.OptionReads);
+        engine.Update(Here, Collection, now: 1000);
+        engine.Update(away, Collection, now: 2000);
+        engine.Update(Here, Collection, now: 301999);
+        var applied = Assert.Single(api.Temporary).Value;
+        Assert.True(applied.Enabled);
+        Assert.Equal("Freckles", Assert.Single(applied.Options["Skin"]));
+        Assert.Equal(1, api.OptionReads);
+        Assert.Equal(1, api.ApplyCalls);
+        engine.Update(away, Collection, now: 302000);
+        engine.Update(away, Collection, now: 602000);
+        Assert.Empty(api.Temporary);
+        Assert.Contains("Wet", api.Baseline.Options["Skin"]);
+    }
+
+    [Fact]
+    public void OptionCatalogIsFetchedOnTheFrameworkOnlyOnDemandOrRefresh()
+    {
+        var api = new FakePenumbra { Groups = [new("Skin", true, ["Dry", "Wet"])] };
+        using var controller = new ModRuleController(Mock.Of<IFramework>(), Mock.Of<IPluginLog>(), new FakeLocation(), api, new());
+        controller.Poll(1000);
+        Assert.Null(controller.OptionsFor("test-mod"));
+        Assert.Equal(0, api.OptionReads);
+        controller.Poll(1100);
+        Assert.Same(api.Groups, controller.OptionsFor("test-mod"));
+        controller.Poll(2000);
+        Assert.Equal(1, api.OptionReads);
+        controller.RefreshLists();
+        controller.Poll(2100);
+        Assert.Equal(2, api.OptionReads);
+        Assert.Null(controller.OptionsFor("another"));
+        controller.Poll(2200);
+        Assert.Equal(3, api.OptionReads);
+    }
+
+    [Fact]
+    public void UnknownOrIncompatibleOptionNeverChangesTheWholeMod()
+    {
+        var api = new FakePenumbra { Groups = [new("Skin", true, ["Dry", "Wet"])] };
+        var rule = Rule(ModAction.Option);
+        Assert.False(rule.IsValid);
+        var engine = new ModRuleEngine(new() { Enabled = true, Rules = [rule] }, api);
+        rule.Option = new("Skin", "Rain", OptionAction.Select);
+        engine.Update(Here, Collection);
+        Assert.Equal(1, engine.SkippedCount);
+        rule.Option = new("Skin", "Wet", OptionAction.Toggle);
+        engine.Update(Here, Collection);
+        Assert.Equal(0, api.ApplyCalls);
+        rule.Mods.Add("another");
+        Assert.False(rule.IsValid);
+    }
+
+    [Fact]
     public void ToggleReentryUsesThePermanentBaseline()
     {
         var api = new FakePenumbra();
@@ -877,7 +1076,7 @@ public sealed class ModRuleTests
         public LocationSnapshot? Read() => Current;
     }
 
-    private sealed class FakePenumbra : IPenumbraGateway
+    internal sealed class FakePenumbra : IPenumbraGateway
     {
         public bool Available { get; set; } = true;
         internal ModState Baseline { get; set; } = new(false, 0, new Dictionary<string, IReadOnlyList<string>>());
@@ -896,6 +1095,13 @@ public sealed class ModRuleTests
         public Guid? CurrentCollection() => CurrentCollectionId;
         public IReadOnlyDictionary<Guid, string> GetCollections() => new Dictionary<Guid, string> { [Collection] = "Test collection" };
         public IReadOnlyDictionary<string, string> GetMods() => new Dictionary<string, string> { ["test-mod"] = "Test mod" };
+        internal IReadOnlyList<ModOptionGroup> Groups { get; set; } = [];
+        internal int OptionReads { get; private set; }
+        public IReadOnlyList<ModOptionGroup> GetOptionGroups(string mod)
+        {
+            OptionReads++;
+            return Groups;
+        }
         public ModState? ReadPermanent(Guid collection, string mod) => mod == ThrowOnRead
             ? throw new InvalidOperationException("Simulated read failure") : mod == MissingMod || collection == MissingCollectionId ? null : Baseline;
         public bool HasTemporary(Guid collection, string mod) => Temporary.ContainsKey((collection, mod));

@@ -238,6 +238,78 @@
   <data name="SearchMods" xml:space="preserve">
     <value>Rechercher un mod</value>
   </data>
+  <data name="RuleDelays" xml:space="preserve">
+    <value>Délais</value>
+  </data>
+  <data name="RuleDelayHelp" xml:space="preserve">
+    <value>Zéro désactive le délai. La règle s’applique si les conditions restent remplies. Quand elles cessent de l’être, le délai de retrait commence. Si elles reviennent entre-temps, l’effet reste actif.</value>
+  </data>
+  <data name="StatusDelayHelp" xml:space="preserve">
+    <value>Délai avant le changement de statut. Zéro désactive le délai. Sidekick vérifie à nouveau le personnage et la règle avant de changer le statut.</value>
+  </data>
+  <data name="ClearDelays" xml:space="preserve">
+    <value>Remettre les délais à zéro</value>
+  </data>
+  <data name="BeforeApply" xml:space="preserve">
+    <value>Activation</value>
+  </data>
+  <data name="BeforeRelease" xml:space="preserve">
+    <value>Retrait</value>
+  </data>
+  <data name="ApplyAfter" xml:space="preserve">
+    <value>Activation après {0}</value>
+  </data>
+  <data name="ReleaseAfter" xml:space="preserve">
+    <value>Retrait après {0}</value>
+  </data>
+  <data name="MinutesUnit" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="SecondsUnit" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="ModOption" xml:space="preserve">
+    <value>Option du mod</value>
+  </data>
+  <data name="ModOptionHelp" xml:space="preserve">
+    <value>Choisissez un mod et une option. Sidekick conserve l’état du mod, sa priorité et ses autres options. Le changement est visible si le mod est activé.</value>
+  </data>
+  <data name="OptionGroup" xml:space="preserve">
+    <value>Groupe</value>
+  </data>
+  <data name="ChooseGroup" xml:space="preserve">
+    <value>Choisir un groupe</value>
+  </data>
+  <data name="OptionChoice" xml:space="preserve">
+    <value>Option</value>
+  </data>
+  <data name="ChooseOption" xml:space="preserve">
+    <value>Choisir une option</value>
+  </data>
+  <data name="NoModOptions" xml:space="preserve">
+    <value>Aucune option disponible. Vérifiez le mod et actualisez la liste.</value>
+  </data>
+  <data name="MissingModOption" xml:space="preserve">
+    <value>Le groupe ou l’option a changé. Sélectionnez-le à nouveau.</value>
+  </data>
+  <data name="ModOptionInvalid" xml:space="preserve">
+    <value>Choisissez un mod, un groupe et une option.</value>
+  </data>
+  <data name="ChangelogTimers" xml:space="preserve">
+    <value>Réglez un délai d’activation dans les trois onglets de règles. Penumbra et Glamourer peuvent aussi conserver leurs effets après la fin des conditions.</value>
+  </data>
+  <data name="ChangelogWeatherman" xml:space="preserve">
+    <value>Les règles Penumbra, Glamourer et Statut suivent la météo affichée par Weatherman quand il modifie celle du jeu.</value>
+  </data>
+  <data name="ChangelogWeatherActivity" xml:space="preserve">
+    <value>Combinez météo et activités avec ET ou OU. Par exemple, la pluie ou la nage peut suffire à déclencher une règle.</value>
+  </data>
+  <data name="ChangelogWetness" xml:space="preserve">
+    <value>Les règles Glamourer peuvent appliquer Force Wetness avec ou sans design.</value>
+  </data>
+  <data name="ChangelogModOption" xml:space="preserve">
+    <value>Les règles Penumbra peuvent changer une variante ou modifier une case au sein d’un mod.</value>
+  </data>
   <data name="ModRuleInvalid" xml:space="preserve">
     <value>Renseignez un nom de 1 à 80 caractères, au moins une condition valide et de 1 à 64 mods. Vous pouvez enregistrer jusqu’à 64 règles.</value>
   </data>
@@ -583,7 +655,7 @@ Instance {2} · Secteur {3} · Parcelle {4} · Pièce {5}</value>
     <value>Filtre par portée et / ou par participants sélectionnés les messages du chat en réduisant l’opacité des messages non désirés.</value>
   </data>
   <data name="ModRulesIntro" xml:space="preserve">
-    <value>Active / désactive / Toggle des mods avec des règles de profil liées aux lieux, à la météo et à l’activité, notamment les meubles moddés.</value>
+    <value>Contrôlez les mods et leurs options selon le lieu, la météo ou l’activité. Ces règles s’appliquent aussi aux meubles moddés.</value>
   </data>
   <data name="CommandsGeneral" xml:space="preserve">
     <value>Général</value>
@@ -670,7 +742,19 @@ Instance {2} · Secteur {3} · Parcelle {4} · Pièce {5}</value>
     <value>Environnement et activité</value>
   </data>
   <data name="RuleConditionsHelp" xml:space="preserve">
-    <value>Toutes les conditions sélectionnées doivent correspondre. Tous ignore une condition. Le jour va de 06:00 à 18:00, heure éorzéenne ; la nuit couvre les autres heures. La nage comprend la plongée. Les changements doivent rester stables pendant une seconde.</value>
+    <value>ET exige toutes les conditions de météo et d’activité choisies. Avec OU, une seule suffit. Le lieu, l’heure et le statut restent obligatoires quand ils sont renseignés. La nage comprend la plongée. Le jour va de 06:00 à 18:00, heure éorzéenne. Les changements doivent rester stables pendant une seconde.</value>
+  </data>
+  <data name="WeathermanWeather" xml:space="preserve">
+    <value>{0} (Weatherman)</value>
+  </data>
+  <data name="WeatherActivity" xml:space="preserve">
+    <value>Météo et activités</value>
+  </data>
+  <data name="MatchAllConditions" xml:space="preserve">
+    <value>Toutes (ET)</value>
+  </data>
+  <data name="MatchAnyCondition" xml:space="preserve">
+    <value>Au moins une (OU)</value>
   </data>
   <data name="RuleProfileOrderHelp" xml:space="preserve">
     <value>Les règles du personnage ont priorité sur les règles Compte. Dans un profil, la dernière règle correspondante l’emporte.</value>
@@ -718,13 +802,13 @@ Instance {2} · Secteur {3} · Parcelle {4} · Pièce {5}</value>
     <value>Règles Glamourer</value>
   </data>
   <data name="GlamourerIntro" xml:space="preserve">
-    <value>Applique des tenues Glamourer enregistrées avec des règles de personnage ou Compte liées aux lieux, à la météo et à l’activité.</value>
+    <value>Appliquez une tenue Glamourer, Force Wetness ou les deux selon le lieu, la météo et l’activité.</value>
   </data>
   <data name="EnableGlamourerRules" xml:space="preserve">
     <value>Activer les règles Glamourer</value>
   </data>
   <data name="GlamourerRestoreHelp" xml:space="preserve">
-    <value>Seul l’équipement est appliqué, sans verrouiller le personnage. À la fin d’une règle, l’apparence précédente est restaurée seulement si elle correspond encore à l’état appliqué par Sidekick. Les changements manuels ou d’un autre plugin sont conservés jusqu’à une nouvelle activation ou un nouvel essai. Un personnage hors ligne ne peut être restauré qu’à son retour, tant que Sidekick reste chargé.</value>
+    <value>Les designs changent uniquement l’équipement. Force Wetness rend le personnage trempé, même sans design. Sidekick restaure chaque effet séparément et préserve les changements manuels. Si le personnage est hors ligne, la restauration attend son retour tant que Sidekick reste chargé.</value>
   </data>
   <data name="GlamourerUnavailable" xml:space="preserve">
     <value>Glamourer est indisponible ou sa version IPC n’est pas prise en charge.</value>
@@ -733,7 +817,7 @@ Instance {2} · Secteur {3} · Parcelle {4} · Pièce {5}</value>
     <value>Glamourer n’a pas pu appliquer ou restaurer une apparence. Utilisez Actualiser pour réessayer.</value>
   </data>
   <data name="GlamourerSkipped" xml:space="preserve">
-    <value>La règle correspondante a été ignorée. Vérifiez le design sélectionné et un éventuel verrouillage Glamourer, puis actualisez pour réessayer.</value>
+    <value>Un effet n’a pas pu être appliqué. Vérifiez le design, la version de Glamourer et le verrouillage du personnage, puis actualisez pour réessayer.</value>
   </data>
   <data name="GlamourerDeferred" xml:space="preserve">
     <value>Restauration en attente pour {0} personnage(s) hors ligne.</value>
@@ -747,17 +831,23 @@ Instance {2} · Secteur {3} · Parcelle {4} · Pièce {5}</value>
   <data name="GlamourerDesign" xml:space="preserve">
     <value>Design Glamourer</value>
   </data>
+  <data name="GlamourerNoDesign" xml:space="preserve">
+    <value>Aucun design</value>
+  </data>
+  <data name="ForceWetness" xml:space="preserve">
+    <value>Force Wetness</value>
+  </data>
   <data name="GlamourerSearchDesigns" xml:space="preserve">
     <value>Rechercher un design…</value>
   </data>
   <data name="GlamourerRuleInvalid" xml:space="preserve">
-    <value>Saisissez un nom de règle, sélectionnez un design et au moins une condition valide.</value>
+    <value>Saisissez un nom et choisissez au moins une condition valide. Sélectionnez un design ou cochez Force Wetness.</value>
   </data>
   <data name="UseCurrentCharacter" xml:space="preserve">
     <value>Utiliser le personnage actuel</value>
   </data>
   <data name="GlamourerActiveRule" xml:space="preserve">
-    <value>Tenue gérée : {0}</value>
+    <value>Règles actives – {0}</value>
   </data>
   <data name="SaveRuleProfile" xml:space="preserve">
     <value>Enregistrer le profil</value>
@@ -778,13 +868,13 @@ Instance {2} · Secteur {3} · Parcelle {4} · Pièce {5}</value>
     <value>{0} sélection(s)</value>
   </data>
   <data name="RuleMultiSelectionHelp" xml:space="preserve">
-    <value>Cochez une ou plusieurs entrées. Une seule des entrées cochées doit correspondre ; les autres conditions de la règle restent nécessaires. Les noms identiques sont regroupés. Une case partielle indique une ancienne sélection limitée à certaines variantes. Choisir Tous efface ce filtre.</value>
+    <value>Une des entrées cochées suffit pour ce filtre. Les noms identiques sont regroupés. Une case partielle indique une ancienne sélection limitée à certaines variantes. Choisir Tous efface ce filtre.</value>
   </data>
   <data name="EarlyApplication" xml:space="preserve">
     <value>Application anticipée</value>
   </data>
   <data name="EarlyApplicationHelp" xml:space="preserve">
-    <value>Tente d'appliquer les mods avant le chargement de la zone (ex : meubles de jardin). Sélectionnez Default, un quartier résidentiel, un secteur et sa division. Laissez parcelles et pièce sur Tous et la zone sur Tous ou Extérieur.</value>
+    <value>Tente d’appliquer les mods avant le chargement de la zone, par exemple pour les meubles de jardin. Réglez le délai d’activation à zéro. Sélectionnez Default, un quartier résidentiel, un secteur et sa division. Laissez parcelle et pièce sur Tous et la zone sur Tous ou Extérieur.</value>
   </data>
   <data name="EarlyApplicationResult" xml:space="preserve">
     <value>Appliqués pendant le dernier chargement : {0} mod(s)</value>

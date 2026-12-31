@@ -77,6 +77,7 @@ internal sealed class StatusRulesPanel(ConfigurationStore store, StatusRuleContr
             ImGui.TableNextColumn();
             ImGui.TextUnformatted(rule.Name);
             Ui.Muted(string.Format(Strings.Culture, Strings.StatusRuleSummary, TriggerName(rule.AtLogin), TargetName(rule.TargetStatusId)));
+            RuleTimingPanel.Summary(rule.DelaySeconds);
             ImGui.TableNextColumn();
             if (Ui.IconButton("Edit", FontAwesomeIcon.PencilAlt, Strings.Edit))
                 Open(rule.Copy(), editing: true);
@@ -138,6 +139,7 @@ internal sealed class StatusRulesPanel(ConfigurationStore store, StatusRuleContr
                         rule.TargetStatusId = target.Id;
                 ImGui.EndCombo();
             }
+            rule.DelaySeconds = RuleTimingPanel.Draw(rule.DelaySeconds).Activation;
             rule.Conditions = conditions.Draw(rule.Conditions, controller.Current);
         }
         ImGui.EndChild();

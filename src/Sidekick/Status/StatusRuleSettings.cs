@@ -26,12 +26,13 @@ public sealed class StatusRule
     public bool Enabled { get; set; } = true;
     public Guid? ProfileId { get; set; }
     public bool AtLogin { get; set; }
+    public int DelaySeconds { get; set; }
     public uint? TargetStatusId { get; set; }
     public LocationCondition Conditions { get; set; } = new();
 
     internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 && !Name.Any(char.IsControl)
         && ProfileId != Guid.Empty && TargetStatusId is { } target && StatusTargets.Selectable.Contains(target)
-        && Conditions is { IsWellFormed: true } && (AtLogin || Conditions.HasSelection);
+        && DelaySeconds >= 0 && Conditions is { IsWellFormed: true } && (AtLogin || Conditions.HasSelection);
 
     internal StatusRule Copy() => new()
     {
@@ -40,6 +41,7 @@ public sealed class StatusRule
         Enabled = Enabled,
         ProfileId = ProfileId,
         AtLogin = AtLogin,
+        DelaySeconds = DelaySeconds,
         TargetStatusId = TargetStatusId,
         Conditions = Conditions.Copy(),
     };

@@ -6,7 +6,8 @@ namespace Sidekick.Mods;
 
 internal sealed class ModRuleEngine(ModRuleSettings settings, IPenumbraGateway penumbra, RuleProfileSettings? profiles = null)
 {
-    private sealed record Desired(Guid Rule, ModAction Action, ModRefreshMode RefreshMode);
+    private sealed record Desired(Guid Rule, ModAction Action, ModRefreshMode RefreshMode, ModOption? Option);
+    private readonly RuleTimers timers = new();
     private sealed record Held(Desired Desired, ModState State);
     private readonly Dictionary<(Guid Collection, string Mod), Held> held = [];
     private readonly Dictionary<(Guid Collection, string Mod), Desired> attempted = [];
@@ -20,9 +21,11 @@ internal sealed class ModRuleEngine(ModRuleSettings settings, IPenumbraGateway p
 
     internal void Retry() => attempted.Clear();
 
-    internal void Update(LocationSnapshot? location, Guid? characterCollection, bool early = false, bool deferRefresh = false)
+    internal void Update(LocationSnapshot? location, Guid? characterCollection, bool early = false, bool deferRefresh = false,
+        long? now = null)
     {
         AppliedCount = 0;
+        if (!early) timers.Begin(location?.Character, now ?? Environment.TickCount64);
         if (revision != settings.Revision || profileRevision != (profiles?.Revision ?? 0))
         {
             attempted.Clear();
@@ -41,16 +44,20 @@ internal sealed class ModRuleEngine(ModRuleSettings settings, IPenumbraGateway p
             // Last matching rule wins per collection/mod, including its refresh policy.
             foreach (var rule in settings.Rules.OrderBy(r => r.ProfileId.HasValue))
             {
-                if (rule.Enabled && rule.IsValid && (!early || rule.EarlyApplication && rule.SupportsEarlyApplication)
-                    && rule.Location.Matches(location)
-                    && (rule.ProfileId is null || profiles?.Matches(rule.ProfileId, location.Character) == true))
+                if (!rule.Enabled || !rule.IsValid || early && !(rule.EarlyApplication && rule.SupportsEarlyApplication)
+                    || rule.ProfileId != null && profiles?.Matches(rule.ProfileId, location.Character) != true)
+                    continue;
+                var target = rule.CollectionId ?? characterCollection;
+                if (target is not { } id || id == Guid.Empty) continue;
+                var matches = rule.Location.Matches(location);
+                if (early ? !matches : !timers.Eligible(rule, matches, rule.DelaySeconds, rule.ReleaseDelaySeconds, id))
+                    continue;
+                foreach (var mod in rule.Mods)
                 {
-                    var target = rule.CollectionId ?? characterCollection;
-                    // Never fall back to the character's collection when a target is unavailable.
-                    if (target is not { } id || id == Guid.Empty)
-                        continue;
-                    foreach (var mod in rule.Mods)
-                        desired[(id, mod)] = new Desired(rule.Id, rule.Action, rule.RefreshMode);
+                    // A release delay can only extend an effect this rule actually owns.
+                    if (!matches && (!held.TryGetValue((id, mod), out var active) || active.Desired.Rule != rule.Id)) continue;
+                    desired[(id, mod)] = new Desired(rule.Id, rule.Action, rule.RefreshMode,
+                        rule.Action == ModAction.Option ? rule.Option : null);
                 }
             }
         }
@@ -118,14 +125,19 @@ internal sealed class ModRuleEngine(ModRuleSettings settings, IPenumbraGateway p
                     SkippedCount++;
                     continue;
                 }
-                var enabled = value.Action switch
+                var applied = value.Action switch
                 {
-                    ModAction.Enable => true,
-                    ModAction.Disable => false,
-                    ModAction.Toggle => !baseline.Enabled,
-                    _ => baseline.Enabled,
+                    ModAction.Enable => baseline with { Enabled = true },
+                    ModAction.Disable => baseline with { Enabled = false },
+                    ModAction.Toggle => baseline with { Enabled = !baseline.Enabled },
+                    ModAction.Option => value.Option?.Apply(baseline, penumbra.GetOptionGroups(key.Mod)),
+                    _ => null,
                 };
-                var applied = baseline with { Enabled = enabled };
+                if (applied == null)
+                {
+                    SkippedCount++;
+                    continue;
+                }
                 // Track before crossing IPC, including a provider that throws after applying a change.
                 held[key] = new Held(value, applied);
                 var refresh = new ModRefreshRequest(key.Collection, value.RefreshMode);

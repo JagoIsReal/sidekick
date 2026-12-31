@@ -14,6 +14,11 @@ internal static class ChangelogCatalog
     [
         new(currentVersion,
         [
+            new(ChangeKind.Added, [Strings.ChangelogTimers, Strings.ChangelogModOption, Strings.ChangelogWetness,
+                Strings.ChangelogWeatherActivity, Strings.ChangelogWeatherman]),
+        ]),
+        new(new Version(0, 14, 4, 0),
+        [
             new(ChangeKind.Added, [Strings.ChangelogNpcs, Strings.ChangelogRelay]),
         ]),
         new(new Version(0, 12, 0, 0),

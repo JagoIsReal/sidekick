@@ -15,7 +15,7 @@ namespace Sidekick;
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
-    public const int CurrentVersion = 14;
+    public const int CurrentVersion = 15;
 
     public int Version { get; set; } = CurrentVersion;
     public bool Enabled { get; set; } = true;

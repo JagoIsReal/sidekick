@@ -238,6 +238,78 @@
   <data name="SearchMods" xml:space="preserve">
     <value>Search mods</value>
   </data>
+  <data name="RuleDelays" xml:space="preserve">
+    <value>Delays</value>
+  </data>
+  <data name="RuleDelayHelp" xml:space="preserve">
+    <value>Zero means no delay. Apply after the conditions stay true, then restore the previous settings after they stop matching. If the conditions return during the wait, the effect stays active.</value>
+  </data>
+  <data name="StatusDelayHelp" xml:space="preserve">
+    <value>Wait before changing status. Zero means no delay. Sidekick checks the character and the rule again before applying the change.</value>
+  </data>
+  <data name="ClearDelays" xml:space="preserve">
+    <value>Reset delays to zero</value>
+  </data>
+  <data name="BeforeApply" xml:space="preserve">
+    <value>Activation</value>
+  </data>
+  <data name="BeforeRelease" xml:space="preserve">
+    <value>Removal</value>
+  </data>
+  <data name="ApplyAfter" xml:space="preserve">
+    <value>Activate in {0}</value>
+  </data>
+  <data name="ReleaseAfter" xml:space="preserve">
+    <value>Remove after {0}</value>
+  </data>
+  <data name="MinutesUnit" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="SecondsUnit" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="ModOption" xml:space="preserve">
+    <value>Mod option</value>
+  </data>
+  <data name="ModOptionHelp" xml:space="preserve">
+    <value>Choose a single mod and option. Sidekick keeps the mod’s current enabled state, priority and other options. Only enabled mods show the change.</value>
+  </data>
+  <data name="OptionGroup" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="ChooseGroup" xml:space="preserve">
+    <value>Choose a group</value>
+  </data>
+  <data name="OptionChoice" xml:space="preserve">
+    <value>Option</value>
+  </data>
+  <data name="ChooseOption" xml:space="preserve">
+    <value>Choose an option</value>
+  </data>
+  <data name="NoModOptions" xml:space="preserve">
+    <value>No selectable options found. Check the mod and refresh.</value>
+  </data>
+  <data name="MissingModOption" xml:space="preserve">
+    <value>The group or option has changed. Select it again.</value>
+  </data>
+  <data name="ModOptionInvalid" xml:space="preserve">
+    <value>Choose a mod, a group and an option.</value>
+  </data>
+  <data name="ChangelogTimers" xml:space="preserve">
+    <value>Set activation delays on all three rule tabs. Penumbra and Glamourer can also keep effects active for a while after their conditions end.</value>
+  </data>
+  <data name="ChangelogWeatherman" xml:space="preserve">
+    <value>Penumbra, Glamourer and status rules follow the weather displayed by Weatherman when it overrides game weather.</value>
+  </data>
+  <data name="ChangelogWeatherActivity" xml:space="preserve">
+    <value>Combine weather and activities with AND or OR. For example, either rain or swimming can trigger a rule.</value>
+  </data>
+  <data name="ChangelogWetness" xml:space="preserve">
+    <value>Glamourer rules can now apply Force Wetness on its own or alongside a design.</value>
+  </data>
+  <data name="ChangelogModOption" xml:space="preserve">
+    <value>Penumbra rules can switch a variant or change a single checkbox in a mod.</value>
+  </data>
   <data name="ModRuleInvalid" xml:space="preserve">
     <value>Enter a rule name (1-80 characters), at least one valid condition and 1-64 mods. Up to 64 rules can be saved.</value>
   </data>
@@ -582,7 +654,7 @@
     <value>Filters chat by range and/or selected participants by reducing the opacity of unwanted messages.</value>
   </data>
   <data name="ModRulesIntro" xml:space="preserve">
-    <value>Enable, disable or Toggle mods using profile rules for locations, weather and activity, including modded furniture.</value>
+    <value>Control mods and their options based on location, weather or activity. These rules also work with modded furniture.</value>
   </data>
   <data name="CommandsGeneral" xml:space="preserve">
     <value>General</value>
@@ -669,7 +741,19 @@
     <value>Environment and activity</value>
   </data>
   <data name="RuleConditionsHelp" xml:space="preserve">
-    <value>All selected conditions must match. Any ignores a condition. Day is 06:00 to 18:00 Eorzea time; night covers the remaining hours. Swimming includes diving. Changes must remain stable for one second.</value>
+    <value>AND requires all selected weather and activity conditions. OR requires at least one. Location, time and status still apply when selected. Swimming includes diving. Day runs from 06:00 to 18:00 Eorzea time. Changes must remain stable for one second.</value>
+  </data>
+  <data name="WeathermanWeather" xml:space="preserve">
+    <value>{0} (Weatherman)</value>
+  </data>
+  <data name="WeatherActivity" xml:space="preserve">
+    <value>Weather and activities</value>
+  </data>
+  <data name="MatchAllConditions" xml:space="preserve">
+    <value>All (AND)</value>
+  </data>
+  <data name="MatchAnyCondition" xml:space="preserve">
+    <value>At least one (OR)</value>
   </data>
   <data name="RuleProfileOrderHelp" xml:space="preserve">
     <value>Character rules take priority over Account rules. Within a profile, the last matching rule wins.</value>
@@ -717,13 +801,13 @@
     <value>Glamourer rules</value>
   </data>
   <data name="GlamourerIntro" xml:space="preserve">
-    <value>Apply saved Glamourer outfits using character or Account rules based on locations, weather and activity.</value>
+    <value>Apply a Glamourer outfit, Force Wetness or both based on location, weather and activity.</value>
   </data>
   <data name="EnableGlamourerRules" xml:space="preserve">
     <value>Enable Glamourer rules</value>
   </data>
   <data name="GlamourerRestoreHelp" xml:space="preserve">
-    <value>Only equipment is applied, without locking the character. When a rule ends, the previous appearance is restored only if it still matches Sidekick's applied state. Manual or other-plugin changes are preserved until the rule is activated again or retried. An offline character can only be restored after it becomes available again while Sidekick remains loaded.</value>
+    <value>Designs affect equipment only. Force Wetness can be used without a design. Sidekick restores each effect separately and preserves manual changes. If a character is offline, restoration waits for their return while Sidekick is loaded.</value>
   </data>
   <data name="GlamourerUnavailable" xml:space="preserve">
     <value>Glamourer is unavailable or its IPC version is unsupported.</value>
@@ -732,7 +816,7 @@
     <value>Glamourer could not apply or restore an appearance. Use Refresh to retry.</value>
   </data>
   <data name="GlamourerSkipped" xml:space="preserve">
-    <value>The matching rule was skipped. Check the selected design and any Glamourer lock, then refresh to retry.</value>
+    <value>An effect could not be applied. Check the selected design, Glamourer version and character lock, then refresh to retry.</value>
   </data>
   <data name="GlamourerDeferred" xml:space="preserve">
     <value>Pending restoration for {0} offline character(s).</value>
@@ -746,17 +830,23 @@
   <data name="GlamourerDesign" xml:space="preserve">
     <value>Glamourer design</value>
   </data>
+  <data name="GlamourerNoDesign" xml:space="preserve">
+    <value>No design</value>
+  </data>
+  <data name="ForceWetness" xml:space="preserve">
+    <value>Force Wetness</value>
+  </data>
   <data name="GlamourerSearchDesigns" xml:space="preserve">
     <value>Search designs…</value>
   </data>
   <data name="GlamourerRuleInvalid" xml:space="preserve">
-    <value>Enter a rule name, select a design and at least one valid condition.</value>
+    <value>Enter a rule name and at least one valid condition. Choose a design or enable Force Wetness.</value>
   </data>
   <data name="UseCurrentCharacter" xml:space="preserve">
     <value>Use current character</value>
   </data>
   <data name="GlamourerActiveRule" xml:space="preserve">
-    <value>Managed outfit: {0}</value>
+    <value>Active rules – {0}</value>
   </data>
   <data name="SaveRuleProfile" xml:space="preserve">
     <value>Save profile</value>
@@ -777,13 +867,13 @@
     <value>{0} selected</value>
   </data>
   <data name="RuleMultiSelectionHelp" xml:space="preserve">
-    <value>Select one or more entries. Any selected entry can match; other rule conditions must also match. Identical names are grouped. A mixed checkbox indicates an older selection that includes only some variants. Choosing Any clears this filter.</value>
+    <value>Any selected entry can match this filter. Identical names are grouped. A mixed checkbox indicates an older selection that includes only some variants. Choosing Any clears this filter.</value>
   </data>
   <data name="EarlyApplication" xml:space="preserve">
     <value>Early application</value>
   </data>
   <data name="EarlyApplicationHelp" xml:space="preserve">
-    <value>Attempts to apply mods before the zone loads (e.g. outdoor furniture). Select Default, a residential district, a ward and its division. Leave plot and room on Any, and area on Any or Outdoors.</value>
+    <value>Attempts to apply mods before the zone loads (e.g. outdoor furniture). Set the activation delay to zero. Select Default, a residential district, a ward and its division. Leave plot and room on Any, and area on Any or Outdoors.</value>
   </data>
   <data name="EarlyApplicationResult" xml:space="preserve">
     <value>Applied during the last loading screen: {0} mod(s)</value>

@@ -28,6 +28,7 @@ internal sealed class RuleConditionsPanel(LocationChoices choices)
                 Swimming = filter.Swimming,
                 Diving = filter.Diving,
                 Mounted = filter.Mounted,
+                MatchAnyWeatherOrActivity = filter.MatchAnyWeatherOrActivity,
             };
         filter.WorldId = SelectId(Strings.CurrentWorld, "World", filter.WorldId, choices.Worlds);
         filter.TerritoryId = SelectId(Strings.Territory, "Territory", filter.TerritoryId, choices.Territories);
@@ -93,14 +94,20 @@ internal sealed class RuleConditionsPanel(LocationChoices choices)
         if (ImGui.BeginTable("###Environment", 2, ImGuiTableFlags.SizingStretchSame))
         {
             ImGui.TableNextRow(); ImGui.TableNextColumn();
-            SelectMany(Strings.RuleWeather, "Weather", filter.WeatherIds, choices.WeatherGroups, Strings.AnyWeather);
+            SelectMany(Strings.RuleOnlineStatus, "OnlineStatus", filter.OnlineStatusIds, choices.StatusGroups, Strings.AnyOnlineStatus);
             ImGui.TableNextColumn();
             filter.Daytime = SelectBool("Daytime", Strings.RuleDaytime, filter.Daytime, Strings.RuleDay, Strings.RuleNight);
             ImGui.EndTable();
         }
-        SelectMany(Strings.RuleOnlineStatus, "OnlineStatus", filter.OnlineStatusIds, choices.StatusGroups, Strings.AnyOnlineStatus);
         if (ImGui.BeginTable("###Activity", 2, ImGuiTableFlags.SizingStretchSame))
         {
+            ImGui.TableNextRow(); ImGui.TableNextColumn();
+            Ui.Label("WeatherActivity", Strings.WeatherActivity);
+            var mode = filter.MatchAnyWeatherOrActivity ? 1 : 0;
+            if (Ui.Combo("WeatherActivity", ref mode, [Strings.MatchAllConditions, Strings.MatchAnyCondition]))
+                filter.MatchAnyWeatherOrActivity = mode == 1;
+            ImGui.TableNextColumn();
+            SelectMany(Strings.RuleWeather, "Weather", filter.WeatherIds, choices.WeatherGroups, Strings.AnyWeather);
             ImGui.TableNextRow(); ImGui.TableNextColumn();
             filter.Flying = SelectBool("Flying", Strings.RuleFlying, filter.Flying);
             ImGui.TableNextColumn();
@@ -146,14 +153,19 @@ internal sealed class RuleConditionsPanel(LocationChoices choices)
         return value;
     }
 
-    internal string Describe(LocationSnapshot context)
+    internal string DescribeWeather(LocationSnapshot context)
     {
         var weather = context.WeatherId is { } id ? choices.Weathers.FirstOrDefault(w => w.Id == id).Name ?? id.ToString(CultureInfo.InvariantCulture) : Strings.RuleUnknown;
+        return context.WeatherFromWeatherman ? string.Format(Strings.Culture, Strings.WeathermanWeather, weather) : weather;
+    }
+
+    internal string Describe(LocationSnapshot context)
+    {
         var day = context.Daytime is null ? Strings.RuleUnknown : context.Daytime.Value ? Strings.RuleDay : Strings.RuleNight;
         var activity = context.Flying == true ? Strings.RuleFlying : context.Diving == true ? Strings.RuleDiving
             : context.Swimming == true ? Strings.RuleSwimming : context.Mounted == true ? Strings.RuleMounted : Strings.RuleOnFoot;
         var status = context.OnlineStatusId is { } online ? choices.OnlineStatuses.FirstOrDefault(s => s.Id == online).Name : null;
-        return string.Format(Strings.Culture, Strings.RuleContextSummary, weather, day, activity)
+        return string.Format(Strings.Culture, Strings.RuleContextSummary, DescribeWeather(context), day, activity)
             + (string.IsNullOrEmpty(status) ? "" : " · " + status);
     }
 }

@@ -10,9 +10,13 @@ public sealed class GlamourerRule
     public Guid? ProfileId { get; set; }
     public LocationCondition Conditions { get; set; } = new();
     public Guid DesignId { get; set; }
+    public bool ForceWetness { get; set; }
+    public int DelaySeconds { get; set; }
+    public int ReleaseDelaySeconds { get; set; }
 
     internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 && !Name.Any(char.IsControl)
-        && ProfileId != Guid.Empty && DesignId != Guid.Empty && Conditions is { IsValid: true };
+        && ProfileId != Guid.Empty && (DesignId != Guid.Empty || ForceWetness) && Conditions is { IsValid: true }
+        && DelaySeconds >= 0 && ReleaseDelaySeconds >= 0;
 
     internal GlamourerRule Copy() => new()
     {
@@ -22,6 +26,9 @@ public sealed class GlamourerRule
         ProfileId = ProfileId,
         Conditions = Conditions.Copy(),
         DesignId = DesignId,
+        ForceWetness = ForceWetness,
+        DelaySeconds = DelaySeconds,
+        ReleaseDelaySeconds = ReleaseDelaySeconds,
     };
 }
 

@@ -8,7 +8,8 @@ internal sealed record LocationSnapshot(uint TerritoryId, uint WorldId, uint Pub
     uint? HousingDistrictId = null, int? Ward = null, int? Plot = null, int? Room = null,
     int? Division = null, bool? Indoors = null, CharacterIdentity? Character = null,
     uint? WeatherId = null, bool? Daytime = null, bool? Flying = null, bool? Swimming = null,
-    bool? Diving = null, bool? Mounted = null, bool AppearanceBlocked = false, uint? OnlineStatusId = null)
+    bool? Diving = null, bool? Mounted = null, bool AppearanceBlocked = false, uint? OnlineStatusId = null,
+    bool WeatherFromWeatherman = false)
 {
     internal LocationSnapshot WithHousing(uint districtId, int wardIndex, int plotIndex, int room,
         int division, bool indoors)
@@ -50,6 +51,7 @@ public sealed record LocationCondition
     public bool? Swimming { get; set; }
     public bool? Diving { get; set; }
     public bool? Mounted { get; set; }
+    public bool MatchAnyWeatherOrActivity { get; set; }
 
     internal bool HasSelection => TerritoryId.HasValue || WorldId.HasValue || PublicInstanceId.HasValue
         || HousingDistrictId.HasValue || Ward.HasValue || Plot.HasValue || Room.HasValue
@@ -67,7 +69,7 @@ public sealed record LocationCondition
         && WeatherId is null or > 0 and <= byte.MaxValue
         && WeatherIds.Count <= byte.MaxValue && WeatherIds.All(id => id is > 0 and <= byte.MaxValue)
         && OnlineStatusIds.Count <= byte.MaxValue + 1 && OnlineStatusIds.All(id => id <= byte.MaxValue)
-        && !(Diving == true && Swimming == false) && !(Flying == true && Mounted == false);
+        && (MatchAnyWeatherOrActivity || !(Diving == true && Swimming == false) && !(Flying == true && Mounted == false));
 
     internal bool Matches(LocationSnapshot location) => IsValid
         // A residential district contains its house/room interiors even though the client
@@ -81,14 +83,31 @@ public sealed record LocationCondition
         && (!Room.HasValue || Room == location.Room)
         && (!Division.HasValue || Division == location.Division)
         && (!Indoors.HasValue || Indoors == location.Indoors)
-        && (WeatherIds.Count > 0 ? location.WeatherId is { } weather && WeatherIds.Contains(weather)
-            : !WeatherId.HasValue || WeatherId == location.WeatherId)
         && (OnlineStatusIds.Count == 0 || location.OnlineStatusId is { } status && OnlineStatusIds.Contains(status))
         && (!Daytime.HasValue || Daytime == location.Daytime)
-        && (!Flying.HasValue || Flying == location.Flying)
-        && (!Swimming.HasValue || Swimming == location.Swimming)
-        && (!Diving.HasValue || Diving == location.Diving)
-        && (!Mounted.HasValue || Mounted == location.Mounted);
+        && MatchesWeatherOrActivity(location);
+
+    private bool MatchesWeatherOrActivity(LocationSnapshot location)
+    {
+        var hasWeather = WeatherIds.Count > 0 || WeatherId.HasValue;
+        var weatherMatches = location.WeatherId is { } weather
+            && (WeatherIds.Count > 0 ? WeatherIds.Contains(weather) : WeatherId == weather);
+        if (MatchAnyWeatherOrActivity)
+        {
+            // An empty group leaves the location, time and status filters on their own.
+            if (!hasWeather && Flying is null && Swimming is null && Diving is null && Mounted is null) return true;
+            return weatherMatches
+                || Flying.HasValue && Flying == location.Flying
+                || Swimming.HasValue && Swimming == location.Swimming
+                || Diving.HasValue && Diving == location.Diving
+                || Mounted.HasValue && Mounted == location.Mounted;
+        }
+        return (!hasWeather || weatherMatches)
+            && (!Flying.HasValue || Flying == location.Flying)
+            && (!Swimming.HasValue || Swimming == location.Swimming)
+            && (!Diving.HasValue || Diving == location.Diving)
+            && (!Mounted.HasValue || Mounted == location.Mounted);
+    }
 
     internal LocationCondition Copy() => this with
     {

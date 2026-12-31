@@ -14,6 +14,30 @@ public sealed class PenumbraGatewayTests
     private static readonly Guid Collection = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     [Fact]
+    public void ReadsOptionGroupKindsWithoutRequiringThemForWholeModActions()
+    {
+        var ipc = new IpcFixture();
+        var gateway = new PenumbraGateway(ipc.Plugin.Object, ipc.Commands.Object);
+        Assert.True(gateway.Available);
+        Assert.Empty(gateway.GetOptionGroups("skin"));
+        ipc.Options.SetupGet(x => x.HasFunction).Returns(true);
+        ipc.Options.Setup(x => x.InvokeFunc("skin", "")).Returns(new Dictionary<string, (string[], int)>
+        {
+            ["Style"] = (["Dry", "Wet"], 0),
+            ["Extras"] = (["Shine", "Water"], 1),
+            ["IMC"] = (["Variant"], 2),
+            ["Combined"] = (["Drop"], 3),
+            ["Unknown"] = (["Something"], 4),
+            ["Duplicates"] = (["Red", "Red"], 0),
+        });
+        var groups = gateway.GetOptionGroups("skin");
+        Assert.Equal(4, groups.Count);
+        Assert.True(groups[0].Single);
+        Assert.Equal(["Dry", "Wet"], groups[0].Choices);
+        Assert.All(groups.Skip(1), group => Assert.False(group.Single));
+    }
+
+    [Fact]
     public void IpcPreservesInheritedOptionsAndUsesOneNonBlockingIdentificationKey()
     {
         var ipc = new IpcFixture();
@@ -142,6 +166,7 @@ public sealed class PenumbraGatewayTests
         internal readonly Mock<ICommandManager> Commands = new();
         internal readonly Mock<ICallGateSubscriber<(int, int)>> Version = new();
         internal readonly Mock<ICallGateSubscriber<Dictionary<string, string>>> Mods = new();
+        internal readonly Mock<ICallGateSubscriber<string, string, IReadOnlyDictionary<string, (string[], int)>?>> Options = new();
         internal readonly Mock<ICallGateSubscriber<int, (bool, bool, (Guid, string))>> CollectionForObject = new();
         internal readonly Mock<ICallGateSubscriber<Dictionary<Guid, string>>> Collections = new();
         internal readonly Mock<ICallGateSubscriber<Guid, int, object>> RedrawCollection = new();
@@ -159,6 +184,7 @@ public sealed class PenumbraGatewayTests
         {
             Plugin.Setup(x => x.GetIpcSubscriber<(int, int)>("Penumbra.ApiVersion.V5")).Returns(Version.Object);
             Plugin.Setup(x => x.GetIpcSubscriber<Dictionary<string, string>>("Penumbra.GetModList")).Returns(Mods.Object);
+            Plugin.Setup(x => x.GetIpcSubscriber<string, string, IReadOnlyDictionary<string, (string[], int)>?>("Penumbra.GetAvailableModSettings.V5")).Returns(Options.Object);
             Plugin.Setup(x => x.GetIpcSubscriber<int, (bool, bool, (Guid, string))>("Penumbra.GetCollectionForObject.V5")).Returns(CollectionForObject.Object);
             Plugin.Setup(x => x.GetIpcSubscriber<Dictionary<Guid, string>>("Penumbra.GetCollections.V5")).Returns(Collections.Object);
             Plugin.Setup(x => x.GetIpcSubscriber<Guid, int, object>("Penumbra.RedrawCollectionMembers")).Returns(RedrawCollection.Object);

@@ -75,7 +75,7 @@ internal sealed class GlamourerRuleController : IDisposable
                 refresh = false;
             }
             if (!stable.Ready(Current, transitioning, now) && settings.Enabled) return;
-            engine.Update(Current, !settings.Enabled);
+            engine.Update(Current, !settings.Enabled, now);
             ActiveCount = engine.ActiveCount;
             ActiveRuleName = engine.ActiveRuleName;
             DeferredCount = engine.DeferredCount;

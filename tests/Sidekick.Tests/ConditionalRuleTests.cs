@@ -43,6 +43,55 @@ public sealed class ConditionalRuleTests
     }
 
     [Fact]
+    public void WeatherAndActivityRemainCumulativeUnlessAnyIsSelected()
+    {
+        var old = JsonConvert.DeserializeObject<LocationCondition>(
+            """{"WeatherIds":[7,8],"Swimming":true,"Diving":true}""")!;
+        var rain = new LocationSnapshot(100, 21, 0, WeatherId: 7, Swimming: false, Diving: false);
+        var swim = rain with { WeatherId = 1, Swimming = true };
+        var dive = swim with { Diving = true };
+        Assert.False(old.Matches(rain));
+        Assert.False(old.Matches(swim));
+        Assert.False(old.Matches(dive));
+        Assert.True(old.Matches(dive with { WeatherId = 8 }));
+        var edited = old.Copy();
+        edited.MatchAnyWeatherOrActivity = true;
+        var saved = JsonConvert.DeserializeObject<LocationCondition>(JsonConvert.SerializeObject(edited))!.Copy();
+        Assert.True(saved.Matches(rain));
+        Assert.True(saved.Matches(swim));
+        Assert.True(saved.Matches(dive));
+        Assert.False(saved.Matches(rain with { WeatherId = 1 }));
+        Assert.False(saved.Matches(rain with { WeatherId = null, Swimming = null, Diving = null }));
+        Assert.False(old.MatchAnyWeatherOrActivity);
+    }
+
+    [Fact]
+    public void AnyWeatherOrActivityKeepsTimeStatusAndAddressMandatoryAndIgnoresUnselectedFields()
+    {
+        var filter = new LocationCondition
+        {
+            MatchAnyWeatherOrActivity = true,
+            WorldId = 21,
+            Ward = 3,
+            OnlineStatusIds = [12],
+            Daytime = true,
+        };
+        var here = new LocationSnapshot(100, 21, 0, Ward: 3, OnlineStatusId: 12, Daytime: true);
+        Assert.True(filter.Matches(here));
+        filter.Flying = false;
+        filter.Mounted = true;
+        Assert.False(filter.Matches(here));
+        Assert.True(filter.Matches(here with { Flying = false }));
+        var mounted = here with { Mounted = true };
+        Assert.True(filter.Matches(mounted));
+        Assert.False(filter.Matches(mounted with { Daytime = false }));
+        Assert.False(filter.Matches(mounted with { OnlineStatusId = 1 }));
+        Assert.False(filter.Matches(mounted with { WorldId = 99 }));
+        Assert.False(filter.Matches(mounted with { Ward = 4 }));
+        Assert.False(new LocationCondition { MatchAnyWeatherOrActivity = true }.IsValid);
+    }
+
+    [Fact]
     public void ProfilesUseFullNormalizedNamesAndHomeWorldWithoutPromotingMissingProfiles()
     {
         var profiles = new RuleProfileSettings();
@@ -143,6 +192,34 @@ public sealed class ConditionalRuleTests
         Assert.True(restored.Glamourer.Enabled);
         Assert.Equal(profile.Id, Assert.Single(restored.Glamourer.Rules).ProfileId);
         Assert.True(restored.RuleProfiles.Matches(profile.Id, Ann));
+    }
+
+    [Fact]
+    public void TimersAndModOptionRoundTripAndLegacyRulesRemainImmediate()
+    {
+        var config = JsonConvert.DeserializeObject<Configuration>("""
+            {"Version":14,"ModRules":{"Rules":[{"Name":"Rain","Location":{"WeatherIds":[7]},"Mods":["skin"]}]}}
+            """)!;
+        config.ValidateAndMigrate();
+        var rule = Assert.Single(config.ModRules.Rules);
+        Assert.Equal(0, rule.DelaySeconds);
+        Assert.Equal(0, rule.ReleaseDelaySeconds);
+        Assert.Equal(0, new GlamourerRule().DelaySeconds);
+        Assert.Equal(0, new GlamourerRule().ReleaseDelaySeconds);
+        Assert.Equal(0, new Status.StatusRule().DelaySeconds);
+        var draft = rule.Copy();
+        draft.Action = Mods.ModAction.Option;
+        draft.Option = new Mods.ModOption("Skin", "Wet", Mods.OptionAction.Select);
+        draft.DelaySeconds = 5;
+        draft.ReleaseDelaySeconds = 300;
+        Assert.Null(rule.Option);
+        config.ModRules.Rules[0] = draft.Copy();
+        var restored = JsonConvert.DeserializeObject<Configuration>(JsonConvert.SerializeObject(config))!;
+        restored.ValidateAndMigrate();
+        var saved = Assert.Single(restored.ModRules.Rules);
+        Assert.Equal(draft.Option, saved.Option);
+        Assert.Equal(5, saved.DelaySeconds);
+        Assert.Equal(300, saved.ReleaseDelaySeconds);
     }
 
     [Fact]

@@ -19,6 +19,65 @@ public sealed class StatusRuleTests
     private static readonly LocationSnapshot InGame = new(100, 22, 0, Character: Ann, OnlineStatusId: Novice, WeatherId: 7);
 
     [Fact]
+    public void DelayedLoginFiresOnceAndNeverCarriesOverAfterLogout()
+    {
+        using var game = new Game();
+        game.Settings.Rules.Add(new() { Name = "Busy", AtLogin = true, DelaySeconds = 5, TargetStatusId = Busy });
+        game.Login();
+        game.Sample(0, InGame);
+        game.Sample(1000, InGame);
+        game.Logout();
+        game.Login();
+        game.Sample(3000, InGame);
+        game.Sample(4000, InGame);
+        game.Sample(8500, InGame);
+        Assert.Empty(game.Requests);
+        game.Sample(9000, InGame);
+        game.Sample(9500, InGame with { OnlineStatusId = Busy });
+        game.Sample(15000, InGame);
+        game.Sample(16000, InGame);
+        Assert.Equal([Busy], game.Requests);
+    }
+
+    [Fact]
+    public void ADelayedStatusMustStillWinAndItsDelayRestartsOnReentry()
+    {
+        using var game = new Game();
+        game.Settings.Rules.Add(new()
+        {
+            Name = "Rain",
+            DelaySeconds = 5,
+            TargetStatusId = Busy,
+            Conditions = new() { WeatherIds = [7] }
+        });
+        game.Sample(0, InGame);
+        game.Sample(1000, InGame);
+        var dry = InGame with { WeatherId = 1 };
+        game.Sample(2000, dry);
+        game.Sample(3000, dry);
+        game.Sample(4000, InGame);
+        game.Sample(5000, InGame);
+        game.Sample(9500, InGame);
+        Assert.Empty(game.Requests);
+        game.Sample(10000, InGame);
+        Assert.Equal([Busy], game.Requests);
+    }
+
+    [Fact]
+    public void DisabledOrModifiedLoginRuleCannotFireLater()
+    {
+        using var game = new Game();
+        var rule = new StatusRule { Name = "Login", AtLogin = true, DelaySeconds = 30, TargetStatusId = Busy };
+        game.Settings.Rules.Add(rule);
+        game.Login();
+        game.Sample(0, InGame);
+        game.Sample(1000, InGame);
+        game.Settings.Rules[0] = rule.Copy();
+        game.Sample(31000, InGame);
+        Assert.Empty(game.Requests);
+    }
+
+    [Fact]
     public void LoginRuleWaitsForTheFirstStableLoadedCharacterAndRunsOncePerLogin()
     {
         using var game = new Game();

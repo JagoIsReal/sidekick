@@ -32,6 +32,33 @@ public sealed class GlamourerGatewayTests
     }
 
     [Fact]
+    public void WetnessUsesOnlyTheLiveActorsWetnessFlagOnceAndLeavesMissingStateUnknown()
+    {
+        var fixture = new Fixture();
+        var gateway = new GlamourerGateway(fixture.Plugin.Object, fixture.Objects.Object);
+        Assert.Null(gateway.ReadWetness(fixture.Character));
+        fixture.State["Customize"] = JObject.Parse("""{"Wetness":{"Value":false,"Apply":true}}""");
+        Assert.False(gateway.ReadWetness(fixture.Character));
+        var dry = fixture.State.ToString();
+        Assert.True(gateway.SetWetness(fixture.Character, true));
+        fixture.Meta.Verify(x => x.InvokeFunc(17, 1UL, true, 0, 1UL), Times.Once);
+        fixture.State["Customize"]!["Wetness"]!["Value"] = true;
+        Assert.True(gateway.ReadWetness(fixture.Character));
+        Assert.True(GlamourerGateway.SameState(dry, fixture.State.ToString()));
+        fixture.Meta.Setup(x => x.InvokeFunc(17, 1UL, false, 0, 1UL)).Returns(6);
+        Assert.False(gateway.SetWetness(fixture.Character, false));
+        var other = CharacterIdentity.FromName(fixture.Character.DisplayName, 22)!;
+        Assert.Null(gateway.ReadWetness(other));
+        Assert.False(gateway.SetWetness(other, true));
+        fixture.Meta.SetupGet(x => x.HasFunction).Returns(false);
+        Assert.False(gateway.SetWetness(fixture.Character, true));
+        Assert.True(gateway.Available);
+        fixture.Meta.Verify(x => x.InvokeFunc(17, 1UL, true, 0, 1UL), Times.Once);
+        fixture.Apply.Verify(x => x.InvokeFunc(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<uint>(), It.IsAny<ulong>()), Times.Never);
+        fixture.Restore.Verify(x => x.InvokeFunc(It.IsAny<object>(), It.IsAny<int>(), It.IsAny<uint>(), It.IsAny<ulong>()), Times.Never);
+    }
+
+    [Fact]
     public void WrongHomeWorldMissingActorAndForeignLocksCannotBeOverridden()
     {
         var fixture = new Fixture();
@@ -69,6 +96,7 @@ public sealed class GlamourerGatewayTests
         internal readonly Mock<ICallGateSubscriber<int, uint, (int, JObject?)>> Read = new();
         internal readonly Mock<ICallGateSubscriber<Guid, int, uint, ulong, int>> Apply = new();
         internal readonly Mock<ICallGateSubscriber<object, int, uint, ulong, int>> Restore = new();
+        internal readonly Mock<ICallGateSubscriber<int, ulong, bool, uint, ulong, int>> Meta = new();
         internal readonly CharacterIdentity Character = CharacterIdentity.FromName("Ann Example", 21)!;
         internal readonly Guid Design = Guid.NewGuid();
         internal readonly JObject State = JObject.Parse("{\"Equipment\":{\"Body\":1}}");
@@ -89,6 +117,8 @@ public sealed class GlamourerGatewayTests
             Read.Setup(x => x.InvokeFunc(17, 0)).Returns((0, State));
             Apply.SetupGet(x => x.HasFunction).Returns(true);
             Restore.SetupGet(x => x.HasFunction).Returns(true);
+            Meta.SetupGet(x => x.HasFunction).Returns(true);
+            Plugin.Setup(x => x.GetIpcSubscriber<int, ulong, bool, uint, ulong, int>("Glamourer.SetMetaState")).Returns(Meta.Object);
             Plugin.Setup(x => x.GetIpcSubscriber<(int, int)>("Glamourer.ApiVersion.V2")).Returns(Version.Object);
             Plugin.Setup(x => x.GetIpcSubscriber<Dictionary<Guid, string>>("Glamourer.GetDesignList.V2")).Returns(designs.Object);
             Plugin.Setup(x => x.GetIpcSubscriber<int, uint, (int, JObject?)>("Glamourer.GetState")).Returns(Read.Object);

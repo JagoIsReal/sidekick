@@ -12,6 +12,183 @@ public sealed class GlamourerRuleTests
     private static readonly CharacterIdentity Ann = CharacterIdentity.FromName("Ann Example", 21)!;
     private static readonly LocationSnapshot Rain = new(100, 21, 0, Character: Ann, WeatherId: 7, Daytime: true);
     private static GlamourerRule Rule() => new() { Name = "Rain", DesignId = Guid.NewGuid(), Conditions = new() { WeatherId = 7 } };
+    private static GlamourerRule WetRule() => new() { Name = "Wet", ForceWetness = true, Conditions = new() { WeatherId = 7 } };
+
+    [Fact]
+    public void AStandaloneWetnessRuleSurvivesEditingAndReloadButAnEmptyActionDoesNot()
+    {
+        var rule = WetRule();
+        rule.ReleaseDelaySeconds = 300;
+        var settings = new GlamourerSettings { Rules = [rule.Copy()] };
+        var saved = Newtonsoft.Json.JsonConvert.SerializeObject(settings);
+        var loaded = Newtonsoft.Json.JsonConvert.DeserializeObject<GlamourerSettings>(saved)!;
+        loaded.Validate();
+        var restored = Assert.Single(loaded.Rules);
+        Assert.Equal(300, restored.ReleaseDelaySeconds);
+        Assert.True(restored.ForceWetness);
+        Assert.Equal(Guid.Empty, restored.DesignId);
+        restored.ForceWetness = false;
+        Assert.False(restored.IsValid);
+    }
+
+    [Fact]
+    public void ForceWetnessNeedsNoDesignAndDriesOnlyAfterFiveUninterruptedMinutes()
+    {
+        var api = new FakeGlamourer();
+        var rule = WetRule();
+        rule.DelaySeconds = 2;
+        rule.ReleaseDelaySeconds = 300;
+        var engine = new GlamourerRuleEngine(new() { Enabled = true, Rules = [rule] }, new(), api);
+        var clear = Rain with { WeatherId = 1 };
+        engine.Update(Rain, now: 0);
+        Assert.Empty(api.Writes);
+        engine.Update(Rain, now: 2000);
+        Assert.True(api.Wet);
+        Assert.Equal(rule.Name, engine.ActiveRuleName);
+        engine.Update(clear, now: 3000);
+        engine.Update(Rain, now: 302999);
+        engine.Update(clear, now: 303000);
+        api.State = """{"Equipment":{"Body":1234}}""";
+        engine.Update(clear, now: 602999);
+        Assert.Equal([true], api.Writes);
+        engine.Update(clear, now: 603000);
+        Assert.Equal([true, false], api.Writes);
+        Assert.Contains("1234", api.State);
+        Assert.Equal(0, api.Applies + api.Restores);
+        Assert.Equal(0, engine.ActiveCount);
+    }
+
+    [Fact]
+    public void SwimmingTakesOverFromRainWithoutRestartingWetnessAndCancelsDrying()
+    {
+        var api = new FakeGlamourer();
+        var rule = WetRule();
+        rule.Conditions = new() { MatchAnyWeatherOrActivity = true, WeatherIds = [7], Swimming = true, Diving = true };
+        rule.ReleaseDelaySeconds = 300;
+        var engine = new GlamourerRuleEngine(new() { Enabled = true, Rules = [rule] }, new(), api);
+        var dry = Rain with { WeatherId = 1, Swimming = false, Diving = false };
+        engine.Update(dry with { WeatherId = 7 }, now: 0);
+        engine.Update(dry with { Swimming = true }, now: 1000);
+        engine.Update(dry, now: 400000);
+        engine.Update(dry with { Swimming = true, Diving = true }, now: 699000);
+        engine.Update(dry, now: 700000);
+        engine.Update(dry, now: 999999);
+        Assert.Equal([true], api.Writes);
+        engine.Update(dry, now: 1000000);
+        Assert.Equal([true, false], api.Writes);
+    }
+
+    [Fact]
+    public void AlreadyWetOrManuallyDriedCharactersAreLeftAlone()
+    {
+        var api = new FakeGlamourer { Wet = true };
+        var engine = new GlamourerRuleEngine(new() { Enabled = true, Rules = [WetRule()] }, new(), api);
+        var clear = Rain with { WeatherId = 1 };
+        engine.Update(Rain);
+        engine.Update(clear);
+        Assert.True(api.Wet);
+        Assert.Empty(api.Writes);
+        api.Wet = false;
+        engine.Update(Rain);
+        api.Wet = false;
+        engine.Update(Rain);
+        engine.Update(Rain);
+        engine.Update(clear);
+        Assert.Equal([true], api.Writes);
+        Assert.False(api.Wet);
+        engine.Update(Rain);
+        Assert.True(api.Wet);
+    }
+
+    [Fact]
+    public void AnOutfitAndWetnessCanOverlapAndReleaseIndependently()
+    {
+        var api = new FakeGlamourer();
+        var original = api.State;
+        var outfit = Rule();
+        outfit.Conditions = new() { Swimming = true };
+        var engine = new GlamourerRuleEngine(new() { Enabled = true, Rules = [outfit, WetRule()] }, new(), api);
+        engine.Update(Rain with { Swimming = true });
+        Assert.True(api.Wet);
+        Assert.Contains(outfit.DesignId.ToString(), api.State);
+        engine.Update(Rain with { Swimming = false });
+        Assert.True(api.Wet);
+        Assert.Equal(original, api.State);
+        engine.Update(null, release: true);
+        Assert.False(api.Wet);
+        Assert.Equal(1, api.Applies);
+        Assert.Equal(1, api.Restores);
+    }
+
+    [Fact]
+    public void CombinedRuleRespectsManualOutfitAndSkipsMissingOrLockedWetness()
+    {
+        var rule = Rule();
+        rule.ForceWetness = true;
+        var api = new FakeGlamourer { Wet = null };
+        var engine = new GlamourerRuleEngine(new() { Enabled = true, Rules = [rule] }, new(), api);
+        engine.Update(Rain);
+        Assert.Empty(api.Writes);
+        Assert.True(engine.Skipped);
+        api.Wet = false;
+        api.RejectWetness = true;
+        engine.Update(Rain);
+        engine.Update(Rain);
+        Assert.Equal([true], api.Writes);
+        api.RejectWetness = false;
+        engine.Retry();
+        engine.Update(Rain);
+        Assert.True(api.Wet);
+        Assert.Equal(1, api.Applies);
+        api.State = """{"Equipment":{"Body":1234}}""";
+        engine.Update(null, release: true);
+        Assert.False(api.Wet);
+        Assert.Equal(0, api.Restores);
+        Assert.Contains("1234", api.State);
+    }
+
+    [Fact]
+    public void DelayedOutfitAppliesOnceAndWaitsForContinuousDryWeatherBeforeRestoring()
+    {
+        var api = new FakeGlamourer();
+        var original = api.State;
+        var rule = Rule();
+        rule.DelaySeconds = 5;
+        rule.ReleaseDelaySeconds = 300;
+        var engine = new GlamourerRuleEngine(new() { Enabled = true, Rules = [rule] }, new(), api);
+        var clear = Rain with { WeatherId = 1 };
+        engine.Update(Rain, now: 0);
+        engine.Update(clear, now: 4000);
+        engine.Update(Rain, now: 5000);
+        engine.Update(Rain, now: 9999);
+        Assert.Equal(0, api.Applies);
+        engine.Update(Rain, now: 10000);
+        engine.Update(clear, now: 11000);
+        engine.Update(Rain, now: 310000);
+        engine.Update(clear, now: 312000);
+        engine.Update(clear, now: 611999);
+        Assert.Equal(1, api.Applies);
+        Assert.Equal(0, api.Restores);
+        engine.Update(clear, now: 612000);
+        Assert.Equal(original, api.State);
+        Assert.Equal(1, api.Restores);
+    }
+
+    [Fact]
+    public void DelayedRemovalDoesNotUndoAManualChange()
+    {
+        var api = new FakeGlamourer();
+        var rule = Rule();
+        rule.ReleaseDelaySeconds = 5;
+        var engine = new GlamourerRuleEngine(new() { Enabled = true, Rules = [rule] }, new(), api);
+        engine.Update(Rain, now: 0);
+        var clear = Rain with { WeatherId = 1 };
+        engine.Update(clear, now: 1000);
+        api.State = """{"Equipment":{"Body":1234}}""";
+        engine.Update(clear, now: 6000);
+        Assert.Equal(0, api.Restores);
+        Assert.Equal(0, engine.ActiveCount);
+    }
 
     [Fact]
     public void AppliesOnceAndRestoresThePreviousStateWhenTheRuleEnds()
@@ -238,13 +415,24 @@ public sealed class GlamourerRuleTests
         public LocationSnapshot? Read() => Current;
     }
 
-    private sealed class FakeGlamourer : IGlamourerGateway
+    internal sealed class FakeGlamourer : IGlamourerGateway
     {
         private readonly Dictionary<uint, string> states = [];
         public CharacterIdentity? Character { get; set; } = Ann;
         public bool Available { get; set; } = true;
         internal bool RejectApply { get; set; }
         internal bool RejectRestore { get; set; }
+        internal bool RejectWetness { get; set; }
+        internal bool? Wet { get; set; } = false;
+        internal List<bool> Writes { get; } = [];
+        public bool? ReadWetness(CharacterIdentity character) => Character == character ? Wet : null;
+        public bool SetWetness(CharacterIdentity character, bool wet)
+        {
+            Writes.Add(wet);
+            if (RejectWetness || Character != character) return false;
+            Wet = wet;
+            return true;
+        }
         internal int Applies { get; private set; }
         internal int Restores { get; private set; }
         internal string State

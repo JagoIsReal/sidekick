@@ -17,6 +17,7 @@ internal sealed class StatusRuleController : IDisposable
     private long nextPoll;
     private bool loginPending;
     private StatusRule? lastConditionalWinner;
+    private (StatusRule Rule, LocationSnapshot Source, long Due)? scheduled;
     private (LocationSnapshot Source, uint Target, long Deadline)? pending;
     internal LocationSnapshot? Current { get; private set; }
     internal bool Failed { get; private set; }
@@ -50,6 +51,7 @@ internal sealed class StatusRuleController : IDisposable
         nextPoll = 0;
         loginPending = false;
         lastConditionalWinner = null;
+        scheduled = null;
         pending = null;
         Current = null;
         Failed = false;
@@ -69,6 +71,7 @@ internal sealed class StatusRuleController : IDisposable
             {
                 loginPending = false;
                 lastConditionalWinner = null;
+                scheduled = null;
                 pending = null;
                 Failed = false;
             }
@@ -100,9 +103,27 @@ internal sealed class StatusRuleController : IDisposable
             loginPending = false;
             var chosen = login ?? (conditional != lastConditionalWinner ? conditional : null);
             lastConditionalWinner = conditional;
+            var elapsed = false;
+            if (scheduled is { } waiting)
+            {
+                var winner = waiting.Rule.AtLogin ? Winner(context, atLogin: true) : conditional;
+                if (waiting.Rule == winner && waiting.Source.Character == context.Character
+                    && waiting.Source.OnlineStatusId == context.OnlineStatusId)
+                {
+                    if (now < waiting.Due) return;
+                    chosen = waiting.Rule;
+                    elapsed = true;
+                }
+                scheduled = null;
+            }
             if (chosen?.TargetStatusId is not { } target) return;
             Failed = false;
             if (StatusTargets.IsObserved(target, context.OnlineStatusId!.Value)) return;
+            if (chosen.DelaySeconds > 0 && !elapsed)
+            {
+                scheduled = (chosen, context, now + chosen.DelaySeconds * 1000L);
+                return;
+            }
             Failed = !apply(context, target);
             if (!Failed) pending = (context, target, now + 5000);
         }

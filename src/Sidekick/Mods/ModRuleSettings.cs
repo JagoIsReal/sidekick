@@ -3,7 +3,7 @@ using Sidekick.Locations;
 
 namespace Sidekick.Mods;
 
-public enum ModAction { Enable, Disable, Toggle }
+public enum ModAction { Enable, Disable, Toggle, Option }
 public enum ModRefreshMode { CollectionMembers = 0, All = 1, Self = 2, Furniture = 3 }
 
 public sealed class ModLocationRule
@@ -14,6 +14,9 @@ public sealed class ModLocationRule
     public Guid? ProfileId { get; set; }
     public LocationCondition Location { get; set; } = new();
     public ModAction Action { get; set; }
+    public ModOption? Option { get; set; }
+    public int DelaySeconds { get; set; }
+    public int ReleaseDelaySeconds { get; set; }
     // Null preserves legacy rules by following the local character's effective collection.
     public Guid? CollectionId { get; set; }
     // Defaults preserve the behavior of rules created before schema 5.
@@ -27,10 +30,12 @@ public sealed class ModLocationRule
         && !Name.Any(char.IsControl) && Enum.IsDefined(Action) && Location is { IsValid: true }
         && Enum.IsDefined(RefreshMode) && CollectionId != Guid.Empty && ProfileId != Guid.Empty
         && Mods is { Count: > 0 and <= 64 }
+        && DelaySeconds >= 0 && ReleaseDelaySeconds >= 0
+        && (Action != ModAction.Option || Mods.Count == 1 && Option is { Valid: true })
         && Mods.All(m => !string.IsNullOrWhiteSpace(m) && m.Length <= 260 && !m.Any(char.IsControl)
             && m.IndexOfAny(['/', '\\', ':']) < 0);
 
-    internal bool SupportsEarlyApplication => CollectionId.HasValue && CollectionId != Guid.Empty
+    internal bool SupportsEarlyApplication => DelaySeconds == 0 && CollectionId.HasValue && CollectionId != Guid.Empty
         && Location is not null && (Location.TerritoryId.HasValue || Location.HousingDistrictId.HasValue)
         && Location.Ward.HasValue && Location.Division.HasValue
         && Location.Plot is null && Location.Room is null && Location.Indoors is not true;
@@ -43,6 +48,9 @@ public sealed class ModLocationRule
         ProfileId = ProfileId,
         Location = Location.Copy(),
         Action = Action,
+        Option = Action == ModAction.Option ? Option : null,
+        DelaySeconds = DelaySeconds,
+        ReleaseDelaySeconds = ReleaseDelaySeconds,
         CollectionId = CollectionId,
         RefreshMode = RefreshMode,
         EarlyApplication = EarlyApplication,

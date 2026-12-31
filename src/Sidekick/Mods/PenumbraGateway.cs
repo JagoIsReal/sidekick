@@ -15,6 +15,7 @@ internal sealed class PenumbraGateway : IPenumbraGateway
     private const string Source = "Sidekick location rules";
     private readonly ICallGateSubscriber<(int, int)> version;
     private readonly ICallGateSubscriber<Dictionary<string, string>> mods;
+    private readonly ICallGateSubscriber<string, string, IReadOnlyDictionary<string, (string[], int)>?> options;
     private readonly ICallGateSubscriber<int, (bool, bool, (Guid, string))> collection;
     private readonly ICallGateSubscriber<Dictionary<Guid, string>> collections;
     private readonly ICallGateSubscriber<Guid, string, string, bool, CurrentSettings> current;
@@ -32,6 +33,7 @@ internal sealed class PenumbraGateway : IPenumbraGateway
         this.commands = commands;
         version = pi.GetIpcSubscriber<(int, int)>("Penumbra.ApiVersion.V5");
         mods = pi.GetIpcSubscriber<Dictionary<string, string>>("Penumbra.GetModList");
+        options = pi.GetIpcSubscriber<string, string, IReadOnlyDictionary<string, (string[], int)>?>("Penumbra.GetAvailableModSettings.V5");
         collection = pi.GetIpcSubscriber<int, (bool, bool, (Guid, string))>("Penumbra.GetCollectionForObject.V5");
         collections = pi.GetIpcSubscriber<Dictionary<Guid, string>>("Penumbra.GetCollections.V5");
         current = pi.GetIpcSubscriber<Guid, string, string, bool, CurrentSettings>("Penumbra.GetCurrentModSettings.V5");
@@ -56,6 +58,21 @@ internal sealed class PenumbraGateway : IPenumbraGateway
 
     public IReadOnlyDictionary<string, string> GetMods() => mods.InvokeFunc();
     public IReadOnlyDictionary<Guid, string> GetCollections() => collections.InvokeFunc();
+
+    public IReadOnlyList<ModOptionGroup> GetOptionGroups(string mod)
+    {
+        if (!options.HasFunction || options.InvokeFunc(mod, "") is not { } groups) return [];
+        var result = new List<ModOptionGroup>();
+        foreach (var (group, (choices, type)) in groups)
+        {
+            // API 5 GroupType: Single, Multi, Imc and Combining.
+            if (type is < 0 or > 3 || string.IsNullOrWhiteSpace(group) || choices is not { Length: > 0 }) continue;
+            var distinct = choices.Where(c => !string.IsNullOrWhiteSpace(c)).GroupBy(c => c, StringComparer.Ordinal)
+                .Where(g => g.Count() == 1).Select(g => g.Key).ToArray();
+            if (distinct.Length > 0) result.Add(new ModOptionGroup(group, type == 0, distinct));
+        }
+        return result;
+    }
 
     public ModState? ReadPermanent(Guid id, string mod)
     {

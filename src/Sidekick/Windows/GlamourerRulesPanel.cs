@@ -76,7 +76,9 @@ internal sealed class GlamourerRulesPanel(ConfigurationStore store, GlamourerRul
                 if (ImGui.Checkbox("###Enabled", ref active)) { rule.Enabled = active; Save(); }
                 ImGui.TableNextColumn();
                 ImGui.TextUnformatted(rule.Name);
-                Ui.Muted(DesignName(rule.DesignId));
+                if (rule.DesignId != Guid.Empty) Ui.Muted(DesignName(rule.DesignId));
+                if (rule.ForceWetness) Ui.Muted(Strings.ForceWetness);
+                RuleTimingPanel.Summary(rule.DelaySeconds, rule.ReleaseDelaySeconds);
                 ImGui.TableNextColumn();
                 if (Ui.IconButton("Edit", FontAwesomeIcon.PencilAlt, Strings.Edit))
                 {
@@ -101,7 +103,8 @@ internal sealed class GlamourerRulesPanel(ConfigurationStore store, GlamourerRul
         ImGui.EndChild();
     }
 
-    private string DesignName(Guid id) => controller.Designs.GetValueOrDefault(id) ?? Strings.GlamourerMissingDesign;
+    private string DesignName(Guid id) => id == Guid.Empty ? Strings.GlamourerNoDesign
+        : controller.Designs.GetValueOrDefault(id) ?? Strings.GlamourerMissingDesign;
 
     private void DrawEditor()
     {
@@ -119,14 +122,23 @@ internal sealed class GlamourerRulesPanel(ConfigurationStore store, GlamourerRul
             ImGui.SetNextItemWidth(-1);
             if (Ui.BeginCombo("Glamourer.Design", DesignName(rule.DesignId)))
             {
-                if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
+                if (ImGui.IsWindowAppearing())
+                {
+                    designSearch = "";
+                    ImGui.SetKeyboardFocusHere();
+                }
                 ImGui.SetNextItemWidth(-1);
                 ImGui.InputTextWithHint("###DesignSearch", Strings.GlamourerSearchDesigns, ref designSearch, 128);
+                if (ImGui.Selectable($"{Strings.GlamourerNoDesign}###NoDesign", rule.DesignId == Guid.Empty))
+                    rule.DesignId = Guid.Empty;
                 foreach (var design in controller.Designs.Where(d => d.Key != Guid.Empty
                     && d.Value.Contains(designSearch, StringComparison.OrdinalIgnoreCase)).OrderBy(d => d.Value, StringComparer.OrdinalIgnoreCase))
                     if (ImGui.Selectable($"{design.Value}###{design.Key}", rule.DesignId == design.Key)) rule.DesignId = design.Key;
                 ImGui.EndCombo();
             }
+            var wet = rule.ForceWetness;
+            if (ImGui.Checkbox($"{Strings.ForceWetness}###Glamourer.Wetness", ref wet)) rule.ForceWetness = wet;
+            (rule.DelaySeconds, rule.ReleaseDelaySeconds) = RuleTimingPanel.Draw(rule.DelaySeconds, rule.ReleaseDelaySeconds);
             rule.Conditions = conditions.Draw(rule.Conditions, controller.Current);
         }
         ImGui.EndChild(); ImGui.Separator();
